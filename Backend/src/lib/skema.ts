@@ -65,6 +65,11 @@ export const pengeluaranBaru = z.object({
   tanggal: tanggal.refine((nilai) => nilai <= tanggalWibHariIni(), 'Tanggal tidak boleh di masa depan.'),
 })
 
+export const pengeluaranUbah = pengeluaranBaru
+  .partial()
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, 'Tidak ada data yang diubah.')
+
 export const pengeluaranQuery = z.object({
   dari: tanggal.optional(),
   sampai: tanggal.optional(),
@@ -76,6 +81,16 @@ export const rekapQuery = z
     message: 'dari tidak boleh setelah sampai.',
     path: ['dari'],
   })
+
+export const menuTerlarisQuery = z
+  .object({
+    dari: tanggal,
+    sampai: tanggal,
+    limit: z.coerce.number().int().min(1, 'Limit minimal 1.').max(20, 'Limit maksimal 20.').optional(),
+  })
+  .refine((data) => data.dari <= data.sampai, { message: 'dari tidak boleh setelah sampai.', path: ['dari'] })
+
+export const polaJamQuery = rekapQuery
 
 /** Menguraikan masukan dengan skema; galat dibalas 400 dengan rincian. */
 export function uraikan<T extends z.ZodType>(skema: T, masukan: unknown): z.output<T> {

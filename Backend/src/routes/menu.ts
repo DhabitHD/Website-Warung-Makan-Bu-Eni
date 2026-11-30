@@ -97,3 +97,12 @@ ruteMenu.patch('/:id', wajibPemilik, async (req, res) => {
   }
   res.json({ data: petaMenu(rows[0]) })
 })
+
+/** DELETE /menu/:id — pemilik. Riwayat pesanan tetap utuh: item menyimpan salinan nama dan harga. */
+ruteMenu.delete('/:id', wajibPemilik, async (req, res) => {
+  const { rowCount } = await dapatkanPool().query('DELETE FROM menu WHERE id = $1', [req.params.id])
+  if (!rowCount) {
+    throw new GalatApi(404, 'TIDAK_DITEMUKAN', 'Menu tidak ditemukan.')
+  }
+  res.json({ data: { id: req.params.id, dihapus: true } })
+})

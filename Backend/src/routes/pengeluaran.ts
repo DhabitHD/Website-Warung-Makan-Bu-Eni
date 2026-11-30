@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { dapatkanPool } from '../db/pool'
-import { pengeluaranBaru, pengeluaranQuery, uraikan } from '../lib/skema'
+import { GalatApi } from '../lib/galat'
+import { pengeluaranBaru, pengeluaranQuery, pengeluaranUbah, uraikan } from '../lib/skema'
 import { wajibPemilik } from '../middleware/auth'
 
 export const rutePengeluaran = Router()
@@ -48,4 +49,46 @@ rutePengeluaran.get('/', wajibPemilik, async (req, res) => {
     [filter.dari ?? null, filter.sampai ?? null],
   )
   res.json({ data: rows.map(petaPengeluaran) })
+})
+
+const ID_ANGKA = /^\d{1,18}$/
+
+/** PATCH /pengeluaran/:id — pemilik. Koreksi nominal, tanggal, atau keterangan. */
+rutePengeluaran.patch('/:id', wajibPemilik, async (req, res) => {
+  const data = uraikan(pengeluaranUbah, req.body)
+  const id = String(req.params.id)
+  if (!ID_ANGKA.test(id)) {
+    throw new GalatApi(404, 'TIDAK_DITEMUKAN', 'Pengeluaran tidak ditemukan.')
+  }
+
+  const kolomDb: Record<string, string> = { keterangan: 'keterangan', nominal: 'nominal', tanggal: 'tanggal' }
+  const nilai: unknown[] = []
+  const atur = Object.entries(data).map(([kunci, isi]) => {
+    nilai.push(isi)
+    return `${kolomDb[kunci]} = $${nilai.length}${kunci === 'tanggal' ? '::date' : ''}`
+  })
+  nilai.push(id)
+
+  const { rows } = await dapatkanPool().query<PengeluaranRow>(
+    `UPDATE pengeluaran SET ${atur.join(', ')}, diperbarui_pada = now()
+     WHERE id = $${nilai.length}::bigint
+     RETURNING id, keterangan, nominal, to_char(tanggal, 'YYYY-MM-DD') AS tanggal, dibuat_pada`,
+    nilai,
+  )
+  if (!rows[0]) {
+    throw new GalatApi(404, 'TIDAK_DITEMUKAN', 'Pengeluaran tidak ditemukan.')
+  }
+  res.json({ data: petaPengeluaran(rows[0]) })
+})
+
+/** DELETE /pengeluaran/:id — pemilik. Menghapus catatan yang salah. */
+rutePengeluaran.delete('/:id', wajibPemilik, async (req, res) => {
+  const id = String(req.params.id)
+  const { rowCount } = ID_ANGKA.test(id)
+    ? await dapatkanPool().query('DELETE FROM pengeluaran WHERE id = $1::bigint', [id])
+    : { rowCount: 0 }
+  if (!rowCount) {
+    throw new GalatApi(404, 'TIDAK_DITEMUKAN', 'Pengeluaran tidak ditemukan.')
+  }
+  res.json({ data: { id: Number(id), dihapus: true } })
 })
