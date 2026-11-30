@@ -317,8 +317,8 @@ Pembaruan juga memakai **kunci optimistik**: `UPDATE … WHERE id = $1 AND pemba
 | Metode | Path | Fungsi |
 |---|---|---|
 | `POST` | `/menu` | Tambah menu. Body seperti 4.1 tanpa `id` (server membuat `id`) |
-| `PATCH` | `/menu/:id` | Ubah sebagian field, termasuk `tersedia` untuk menandai habis |
-| `DELETE` | `/menu/:id` | Hapus menu. Riwayat pesanan tetap utuh karena nama dan harga sudah disalin |
+| `PATCH` | `/menu/:id` | Ubah sebagian field, termasuk `tersedia` untuk menandai habis. **Kategori tidak bisa diubah** (awalan id L/S mengikuti kategori); mencoba mengubahnya dibalas `400` |
+| `DELETE` | `/menu/:id` | Hapus menu. Riwayat pesanan tetap utuh karena nama dan harga sudah disalin. Balasan `200` dengan `{ "data": { "id": "L05", "dihapus": true } }`; id tidak ada → `404` |
 
 Validasi (sesuai form admin): `nama` 2–60 karakter, `harga` bilangan bulat 0–10.000.000, `kategori` salah satu dari dua nilai, `foto` wajib, `keteranganRasa` maks 200 karakter.
 
@@ -472,7 +472,7 @@ Respons login di tahap Lanjutan:
 
 | Metode | Path | Akses | Fungsi |
 |---|---|---|---|
-| `GET` | `/health` | publik | Kesiapan server. Respons: `{ "status": "ok", "database": "belum_dihubungkan" }`. Nilai `database` menjadi `ok` atau `gagal` setelah Tahap 2. Dicek sebelum demo |
+| `GET` | `/health` | publik | Kesiapan server dan database. 200 dengan `{ "status": "ok", "database": "ok" }` bila database terhubung. 503 dengan `{ "status": "gagal", "database": "gagal" }` bila tidak. Dicek sebelum demo |
 
 ---
 

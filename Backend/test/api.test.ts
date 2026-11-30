@@ -321,3 +321,75 @@ test('menu (pemilik): masukan salah ditolak dengan rincian', async () => {
   const fields = r.json.galat.rincian.map((x: { field: string }) => x.field)
   assert.ok(fields.includes('nama') && fields.includes('harga') && fields.includes('foto'))
 })
+
+test('DELETE /menu/:id: menu dihapus, dan riwayat pesanan yang memakainya tetap utuh', async () => {
+  const dibuat = await owner('POST', '/menu', { nama: 'Uji Hapus', kategori: 'sayur', harga: 4500, foto: 'uji.jpg' })
+  assert.equal(dibuat.status, 201)
+  const id = dibuat.json.data.id as string
+
+  const pesan0 = await buatPesanan('Uji Riwayat Hapus', [{ menuId: id, jumlah: 2 }])
+  assert.equal(pesan0.totalHarga, 9000)
+
+  const hapus = await owner('DELETE', `/menu/${id}`)
+  assert.equal(hapus.status, 200)
+  assert.equal((await panggil('GET', `/menu/${id}`)).status, 404)
+  assert.equal((await owner('DELETE', `/menu/${id}`)).status, 404)
+
+  const daftar = await owner('GET', `/pesanan/${pesan0.id}`)
+  assert.equal(daftar.status, 200)
+  assert.equal(daftar.json.data.items[0].menuId, null)
+  assert.equal(daftar.json.data.items[0].nama, 'Uji Hapus')
+  assert.equal(daftar.json.data.items[0].harga, 4500)
+})
+
+test('PATCH dan DELETE /pengeluaran/:id: koreksi dan hapus; id tidak sah dibalas 404', async () => {
+  const dibuat = await owner('POST', '/pengeluaran', { keterangan: 'Uji koreksi', nominal: 1000, tanggal: '2026-11-20' })
+  const id = dibuat.json.data.id as number
+
+  const koreksi = await owner('PATCH', `/pengeluaran/${id}`, { nominal: 7000 })
+  assert.equal(koreksi.status, 200)
+  assert.equal(koreksi.json.data.nominal, 7000)
+  assert.equal(koreksi.json.data.tanggal, '2026-11-20')
+
+  assert.equal((await owner('PATCH', `/pengeluaran/${id}`, { nominal: 0 })).status, 400)
+  assert.equal((await owner('PATCH', '/pengeluaran/abc', { nominal: 5 })).status, 404)
+
+  assert.equal((await owner('DELETE', `/pengeluaran/${id}`)).status, 200)
+  assert.equal((await owner('DELETE', `/pengeluaran/${id}`)).status, 404)
+})
+
+test('GET /rekap/menu-terlaris: Desember sesuai data seed; urut jumlah lalu nama; limit dihormati', async () => {
+  // Pesanan dibayar Desember di seed: Ayam Goreng (1), Sop Bening (1), Bandeng Goreng (1).
+  const r = await owner('GET', '/rekap/menu-terlaris?dari=2026-12-01&sampai=2026-12-31')
+  assert.equal(r.status, 200)
+  assert.deepEqual(
+    r.json.data.map((x: { nama: string }) => x.nama),
+    ['Ayam Goreng', 'Bandeng Goreng', 'Sop Bening'],
+  )
+  assert.deepEqual(r.json.data[0], { nama: 'Ayam Goreng', jumlahTerjual: 1, omzet: 9500 })
+
+  const dua = await owner('GET', '/rekap/menu-terlaris?dari=2026-12-01&sampai=2026-12-31&limit=2')
+  assert.equal(dua.json.data.length, 2)
+  assert.equal((await owner('GET', '/rekap/menu-terlaris?dari=2026-12-01&sampai=2026-12-31&limit=99')).status, 400)
+})
+
+test('GET /rekap/pola-jam: jam WIB pesanan Desember; batal dan data uji dikecualikan', async () => {
+  // Seed Desember: 12:00 (P1), 23:00 (P2), 09:00 (P3). P4 data uji dan P5 batal tidak dihitung.
+  const r = await owner('GET', '/rekap/pola-jam?dari=2026-12-01&sampai=2026-12-31')
+  assert.equal(r.status, 200)
+  assert.deepEqual(r.json.data, [
+    { jam: 9, jumlahPesanan: 1 },
+    { jam: 12, jumlahPesanan: 1 },
+    { jam: 23, jumlahPesanan: 1 },
+  ])
+})
+
+test('tanggal tidak ada di kalender dibalas 400, bukan 500', async () => {
+  const rekap = await owner('GET', '/rekap?dari=2026-02-30&sampai=2026-03-01')
+  assert.equal(rekap.status, 400)
+  assert.equal(rekap.json.galat.kode, 'MASUKAN_TIDAK_SAH')
+  const daftar = await owner('GET', '/pesanan?dari=2026-99-01')
+  assert.equal(daftar.status, 400)
+  const keluar = await owner('POST', '/pengeluaran', { keterangan: 'Uji kalender', nominal: 1000, tanggal: '2026-02-31' })
+  assert.equal(keluar.status, 400)
+})
