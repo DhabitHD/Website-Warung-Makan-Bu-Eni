@@ -70,7 +70,7 @@ npm run uji:api                   # API terhadap PostgreSQL 16 di Docker (contai
 ./db/test.sh                      # skema saja, 47 kasus (lihat db/README.md)
 ```
 
-`uji:api` menjalankan 27 uji API dan 6 uji unit. Hasil dan batas ujinya ada di `docs/SKEMA-POSTGRESQL.md` Lampiran A.4.
+`uji:api` menjalankan 28 uji API dan 7 uji unit. Hasil dan batas ujinya ada di `docs/SKEMA-POSTGRESQL.md` Lampiran A.4.
 
 ## Keputusan yang diambil di kode
 
