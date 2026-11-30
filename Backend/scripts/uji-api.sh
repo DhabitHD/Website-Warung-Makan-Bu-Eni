@@ -16,8 +16,16 @@ fi
 bersihkan() { docker rm -f "$NAMA" >/dev/null 2>&1 || true; }
 trap bersihkan EXIT
 
-docker run -d --name "$NAMA" -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
-  -p "$PORT_DB:5432" postgres:16-alpine >/dev/null
+# PG_NETWORK=host dipakai bila jaringan bridge Docker tidak tersedia. Dalam mode
+# host, PostgreSQL memakai port 5432 di mesin (pastikan tidak ada PostgreSQL lain).
+if [ "${PG_NETWORK:-bridge}" = "host" ]; then
+  docker run -d --name "$NAMA" --network host -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
+    postgres:16-alpine >/dev/null
+  PORT_DB=5432
+else
+  docker run -d --name "$NAMA" -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
+    -p "$PORT_DB:5432" postgres:16-alpine >/dev/null
+fi
 
 siap=0
 for _ in $(seq 1 90); do

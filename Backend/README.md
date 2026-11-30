@@ -63,6 +63,7 @@ npm run db:migrasi -- --seed      # pasang skema dan data contoh pada database k
 ```bash
 npm run typecheck
 npm run uji:api                   # API terhadap PostgreSQL 16 di Docker (container bersih)
+PG_NETWORK=host npm run uji:api   # bila jaringan bridge Docker gagal (port 5432 harus kosong)
 ./db/test.sh                      # skema saja, 47 kasus (lihat db/README.md)
 ```
 
