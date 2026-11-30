@@ -383,3 +383,13 @@ test('GET /rekap/pola-jam: jam WIB pesanan Desember; batal dan data uji dikecual
     { jam: 23, jumlahPesanan: 1 },
   ])
 })
+
+test('tanggal tidak ada di kalender dibalas 400, bukan 500', async () => {
+  const rekap = await owner('GET', '/rekap?dari=2026-02-30&sampai=2026-03-01')
+  assert.equal(rekap.status, 400)
+  assert.equal(rekap.json.galat.kode, 'MASUKAN_TIDAK_SAH')
+  const daftar = await owner('GET', '/pesanan?dari=2026-99-01')
+  assert.equal(daftar.status, 400)
+  const keluar = await owner('POST', '/pengeluaran', { keterangan: 'Uji kalender', nominal: 1000, tanggal: '2026-02-31' })
+  assert.equal(keluar.status, 400)
+})

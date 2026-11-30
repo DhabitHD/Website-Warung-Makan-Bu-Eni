@@ -2,7 +2,17 @@ import { z } from 'zod'
 import { dariZod } from './galat'
 import { tanggalWibHariIni } from './waktu'
 
-const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Gunakan format YYYY-MM-DD.')
+/** Tanggal YYYY-MM-DD yang benar-benar ada di kalender (menolak 2026-02-30 dan 2026-13-01). */
+function adaDiKalender(nilai: string): boolean {
+  const [tahun, bulan, hari] = nilai.split('-').map(Number) as [number, number, number]
+  const waktu = new Date(Date.UTC(tahun, bulan - 1, hari))
+  return waktu.getUTCFullYear() === tahun && waktu.getUTCMonth() === bulan - 1 && waktu.getUTCDate() === hari
+}
+
+const tanggal = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Gunakan format YYYY-MM-DD.')
+  .refine(adaDiKalender, 'Tanggal tidak ada di kalender.')
 const bilanganBulat = z.number().int('Harus bilangan bulat.')
 
 export const kategoriMenu = z.enum(['lauk', 'sayur'])

@@ -34,3 +34,12 @@ test('kategori menu tidak bisa diubah lewat PATCH', () => {
 test('rekap menolak dari setelah sampai', () => {
   assert.throws(() => uraikan(rekapQuery, { dari: '2026-12-31', sampai: '2026-12-01' }), GalatApi)
 })
+
+test('tanggal yang tidak ada di kalender ditolak dengan 400, bukan galat server', () => {
+  for (const sampai of ['2026-02-30', '2026-13-01', '2026-99-01']) {
+    assert.throws(() => uraikan(rekapQuery, { dari: '2026-01-01', sampai }), (error: unknown) => {
+      return error instanceof GalatApi && error.status === 400 && error.rincian?.[0]?.field === 'sampai'
+    })
+  }
+  assert.doesNotThrow(() => uraikan(rekapQuery, { dari: '2028-02-29', sampai: '2028-02-29' }))
+})
