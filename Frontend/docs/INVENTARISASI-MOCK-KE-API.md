@@ -30,7 +30,7 @@ Sumber kontrak: `Backend/docs/KONTRAK-API.md` versi 3 (cabang `feature/backend-s
 | 10 | Validasi `checkoutSchema`, `orderPayloadSchema` | `features/checkout/schemas/` | Tetap di klien + Zod di server | Pesan galat klien dipetakan ke `galat.rincian` bila perlu. |
 | 11 | Sesi `useAuthStore` (mock `admin/eni123`) | `features/auth/store/auth-store.ts` | `POST /api/v1/auth/login` | Token statis di Inti, login sungguhan di Lanjutan. `401 TANPA_HAK` → arahkan ke `/admin/login`. |
 | 12 | Statistik dihitung lokal | `pages/admin/AdminOverviewPage.tsx`, `AdminHistoryPage.tsx` | `GET /api/v1/rekap`, `/rekap/menu-terlaris` | Logika Dasbor milik Galih & Thalib; Arya hanya integrasi tampilan. |
-| 13 | Belum ada | — | `POST /api/v1/rekomendasi` | Halaman pembeli (form suasana hati/pedas/anggaran) belum dibuat. Rute perlu koordinasi dengan Lead. |
+| 13 | `RekomendasiForm` di halaman keranjang | `features/checkout/components/RekomendasiForm.tsx`, `services/rekomendasi.service.ts` | `POST /api/v1/rekomendasi` | Form sudah bisa dipakai tanpa menambah rute. Daftar `suasanaHati` masih contoh kontrak §9, ganti setelah final tim AI. |
 | 14 | Pengeluaran belum ada | — | `POST/GET /api/v1/pengeluaran` | Milik Dhabit; dasbor menampilkan hasilnya. |
 
 ## 3. Perubahan kontrak data yang perlu disepakati
@@ -83,5 +83,5 @@ Kode yang perlu ditangani UI: `MASUKAN_TIDAK_SAH`, `MENU_HABIS`, `HARGA_BERUBAH`
 
 - Finalisasi `MenuItem.porsi` dan `keteranganRasa` (Arya + DS/AI, §6 dokumen pembagian tugas).
 - Daftar final `suasanaHati` dari tim AI sebelum form rekomendasi dibuat.
-- Penambahan rute halaman rekomendasi — `src/routes/` milik Lead.
+- Bila rekomendasi ingin dipindah ke halaman tersendiri, rute baru di `src/routes/` perlu koordinasi dengan Lead.
 - URL backend produksi dan mekanisme token untuk endpoint pemilik.

@@ -1,3 +1,5 @@
+import type { KategoriMenu } from '@/types/menu'
+
 /** Status pesanan sesuai kontrak API `/api/v1/pesanan`. */
 export type StatusPesanan = 'masuk' | 'diproses' | 'selesai' | 'batal'
 
@@ -42,4 +44,47 @@ export interface OrderResult {
   pembayaran: StatusPembayaran
   dibuatPada: string
   dibayarPada: string | null
+}
+
+/** Nilai `suasanaHati` yang dikirim ke `POST /api/v1/rekomendasi`. */
+export type SuasanaHati = 'senang' | 'sedang' | 'capek' | 'sedih'
+
+/** Permintaan rekomendasi kombinasi menu (kontrak §6.1). */
+export interface RekomendasiPayload {
+  nomorMeja?: string
+  suasanaHati: SuasanaHati
+  tingkatPedas: 0 | 1 | 2
+  anggaran: number
+}
+
+/** Satu menu dalam hasil rekomendasi — harga sudah dicek ulang server. */
+export interface ItemRekomendasi {
+  menuId: string
+  nama: string
+  harga: number
+  kategori: KategoriMenu
+}
+
+/** Alasan hasil kosong sesuai kontrak §6.1. */
+export type KodeAlasanRekomendasi =
+  | 'AI_TIDAK_TERSEDIA'
+  | 'ANGGARAN_TERLALU_RENDAH'
+  | 'MENU_TIDAK_CUKUP'
+
+export interface HasilRekomendasi {
+  riwayatId: number
+  items: ItemRekomendasi[]
+  totalHarga: number
+  alasan: string
+  sumberModel: 'fine-tune' | 'llm' | 'gagal'
+}
+
+/**
+ * Respons `POST /rekomendasi`. `data: null` bukan galat HTTP — pemesanan manual
+ * tetap bisa dilanjutkan (mitigasi R2).
+ */
+export interface TanggapanRekomendasi {
+  data: HasilRekomendasi | null
+  kodeAlasan?: KodeAlasanRekomendasi
+  alasan?: string
 }
