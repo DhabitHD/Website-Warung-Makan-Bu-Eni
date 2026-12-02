@@ -34,7 +34,11 @@ fi
 echo "== DDL di dokumen dan schema.sql sama"
 
 echo "== Menyalakan PostgreSQL ($IMAGE)"
-docker run -d --name "$NAMA" \
+# PG_NETWORK=host dipakai bila jaringan bridge Docker tidak tersedia
+# (galat "failed to add the host ... operation not supported"). Tidak ada port
+# yang dipetakan, karena semua perintah psql berjalan lewat docker exec.
+JARINGAN="${PG_NETWORK:-bridge}"
+docker run -d --name "$NAMA" --network "$JARINGAN" \
   -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
   -v "$DIR:/db:ro" \
   "$IMAGE" >/dev/null
