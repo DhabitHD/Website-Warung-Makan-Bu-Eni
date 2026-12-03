@@ -193,7 +193,7 @@
 │ ( Nama kamu                ) │  ← 2–60 karakter
 │                              │
 │ Nomor meja                   │
-│ ( A01                      ) │  ← opsional (keputusan K11), A–Z, 0–9, '-'
+│ ( A01                      ) │  ← WAJIB (keputusan K4, 3 Des), A–Z, 0–9, '-'
 │                              │
 │ Catatan (opsional)           │
 │ ( tanpa sambal             ) │  ← maks 200
@@ -218,7 +218,7 @@
 | Keranjang kosong | halaman diarahkan ke `/cart` dengan pesan kosong |
 | Galat jaringan | banner "Pesanan belum terkirim. Coba lagi." Data form tetap terisi |
 
-**Catatan K11:** bila nomor meja diwajibkan, label menjadi "Nomor meja" tanpa "(opsional)" dan validasi `min(1)`. Bila opsional, tampilkan teks kecil "Kosongkan bila tidak ada meja".
+**Keputusan K4 (3 Des 2026): nomor meja wajib.** Label "Nomor meja" tanpa teks opsional; kosong → pesan "Nomor meja wajib diisi." Form frontend sudah mewajibkannya.
 
 ---
 
@@ -484,7 +484,7 @@ Daftar pesanan berstatus `selesai` dan `batal`, urut terbaru. Filter tanggal. Ko
 | K1 | cara login pemilik (token statis atau login) |
 | K8 | `keteranganRasa` tampil di kartu |
 | K9 | `porsi` tampil; daftar `suasanaHati` untuk panel rekomendasi |
-| K11 | `nomorMeja` wajib atau opsional di checkout |
+| K11 | ~~`nomorMeja` wajib atau opsional~~ — **ditutup**: wajib (K4, 3 Des) |
 | K13 | pola jam (Pelengkap) di dashboard |
 | K14 | batas jumlah 1–50 di stepper |
 | — | rute `/admin/keuangan` dan `/admin/pengeluaran/baru` (usulan, perlu disetujui) |

@@ -28,8 +28,8 @@ CREATE TABLE pesanan (
   id_permintaan    UUID NOT NULL UNIQUE,                   -- kunci cegah penyimpanan ganda
   nama_pelanggan   TEXT NOT NULL
                    CHECK (char_length(nama_pelanggan) BETWEEN 2 AND 60),
-  nomor_meja       TEXT                                    -- NULL bila pesanan tanpa nomor meja (opsional)
-                   CHECK (nomor_meja IS NULL OR nomor_meja ~ '^[A-Za-z0-9-]{1,10}$'),
+  nomor_meja       TEXT NOT NULL                           -- wajib (keputusan K4, 3 Des 2026)
+                   CHECK (nomor_meja ~ '^[A-Za-z0-9-]{1,10}$'),
   catatan          TEXT
                    CHECK (catatan IS NULL OR char_length(catatan) <= 200),
   status           TEXT NOT NULL DEFAULT 'masuk'

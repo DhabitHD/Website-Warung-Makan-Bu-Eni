@@ -24,6 +24,9 @@ SELECT uji_gagal($s$INSERT INTO pesanan (id_permintaan, nama_pelanggan, nomor_me
 SELECT uji_gagal($s$INSERT INTO pesanan (id_permintaan, nama_pelanggan, nomor_meja, total_harga, status)
   VALUES (gen_random_uuid(), 'Uji', 'A1', 1000, 'entah')$s$, '23514', 'status di luar daftar');
 
+SELECT uji_gagal($s$INSERT INTO pesanan (id_permintaan, nama_pelanggan, total_harga)
+  VALUES (gen_random_uuid(), 'Uji', 1000)$s$, '23502', 'nomor_meja kosong ditolak (wajib)');
+
 SELECT uji_gagal($s$INSERT INTO pesanan (id_permintaan, nama_pelanggan, nomor_meja, total_harga)
   VALUES (gen_random_uuid(), 'U', 'A1', 1000)$s$, '23514', 'nama pelanggan kurang dari 2 karakter');
 

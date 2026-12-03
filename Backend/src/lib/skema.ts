@@ -45,8 +45,9 @@ export const pesananBaru = z.object({
   nomorMeja: z
     .string()
     .trim()
-    .regex(/^[A-Za-z0-9-]{1,10}$/, 'Gunakan huruf, angka, atau tanda hubung (maks 10).')
-    .nullish(),
+    .min(1, 'Nomor meja wajib diisi.')
+    .max(10, 'Nomor meja maksimal 10 karakter.')
+    .regex(/^[A-Za-z0-9-]+$/, 'Gunakan huruf, angka, atau tanda hubung.'),
   catatan: z.string().trim().max(200, 'Catatan maksimal 200 karakter.').nullish(),
   items: z
     .array(

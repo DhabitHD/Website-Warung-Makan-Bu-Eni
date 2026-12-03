@@ -97,8 +97,8 @@ CREATE TABLE pesanan (
   id_permintaan    UUID NOT NULL UNIQUE,                   -- kunci cegah penyimpanan ganda
   nama_pelanggan   TEXT NOT NULL
                    CHECK (char_length(nama_pelanggan) BETWEEN 2 AND 60),
-  nomor_meja       TEXT                                    -- NULL bila pesanan tanpa nomor meja (opsional)
-                   CHECK (nomor_meja IS NULL OR nomor_meja ~ '^[A-Za-z0-9-]{1,10}$'),
+  nomor_meja       TEXT NOT NULL                           -- wajib (keputusan K4, 3 Des 2026)
+                   CHECK (nomor_meja ~ '^[A-Za-z0-9-]{1,10}$'),
   catatan          TEXT
                    CHECK (catatan IS NULL OR char_length(catatan) <= 200),
   status           TEXT NOT NULL DEFAULT 'masuk'
@@ -432,7 +432,7 @@ ORDER BY jam;
 | 6 | Kolom `id_permintaan` | **Disetujui** (kunci cegah ganda) | Dhabit + Arya |
 | 7 | Nilai `suasana_hati` | Menunggu daftar final AI | Rifki + Wildan |
 | 8 | Batas jumlah item (50) | Disetujui | Arya |
-| 9 | `nomor_meja` nullable | **Ya**, sesuai kesepakatan tim. Form checkout frontend masih mewajibkan, keputusan ada di Arya | Arya + Dhabit |
+| 9 | `nomor_meja` wajib | **Disetujui 3 Des 2026** (K4): `NOT NULL`. Basis data pengembangan yang sudah terpasang perlu `ALTER TABLE pesanan ALTER COLUMN nomor_meja SET NOT NULL;` | Dhabit + Arya |
 | 10 | Autentikasi pemilik di Inti | **Token statis** dari env, login sungguhan di Lanjutan (kontrak bagian 7) | Dhabit + Arya |
 
 ---
@@ -447,14 +447,16 @@ ORDER BY jam;
 6. Jalankan seed menu, lalu seed data uji dengan `data_uji = true`.
 7. Jalankan pemeriksaan bagian 5.1.
 
-Setiap perubahan skema sesudah ini dibuat sebagai berkas migrasi baru, tidak mengedit berkas lama. Sebelum migrasi produksi, cadangkan database (`pg_dump`), sesuai risiko R4 di plan.
+Setiap perubahan skema sesudah ini dibuat sebagai berkas migrasi baru, tidak mengedit berkas lama.
+
+**Untuk database pengembangan yang sudah terpasang** (bukan yang dibuat baru): jalankan `ALTER TABLE pesanan ALTER COLUMN nomor_meja SET NOT NULL;` setelah memastikan tidak ada baris dengan `nomor_meja IS NULL`. Keputusan K4, 3 Des 2026. Sebelum migrasi produksi, cadangkan database (`pg_dump`), sesuai risiko R4 di plan.
 
 
 ---
 
 ## Lampiran A — Bukti uji skema
 
-Uji dijalankan dengan `Backend/db/test.sh` pada **PostgreSQL 16.16** (image `postgres:16-alpine`), container bersih yang dinyalakan khusus untuk run ini. Tanggal mesin saat run: **27 Nov 2026, 09:40 WIB** (lihat baris `== Tanggal mesin` di A.2). Output di A.2 disalin langsung dari run tersebut, tanpa diedit.
+Uji dijalankan dengan `Backend/db/test.sh` pada **PostgreSQL 16.16** (image `postgres:16-alpine`), container bersih yang dinyalakan khusus untuk run ini. Tanggal mesin saat run: **3 Des 2026, 16:02 WIB** (lihat baris `== Tanggal mesin` di A.2). Output di A.2 disalin langsung dari run tersebut, tanpa diedit.
 
 ### A.1 Cara mengulang
 
@@ -473,8 +475,8 @@ Berkas terkait di repo:
 | `db/schema.sql` | DDL bagian 3 (sekuens, 5 tabel, 8 indeks) |
 | `db/fixtures/seed.sql` | 6 menu dari katalog, 5 pesanan (termasuk uji dan batal), item, pengeluaran |
 | `db/fixtures/helpers.sql` | fungsi `uji_gagal(stmt, sqlstate, label)` |
-| `db/tests/01_constraint_menolak.sql` | 24 kasus yang harus ditolak constraint |
-| `db/tests/02_positif.sql` | 8 kasus data sah dan nilai default |
+| `db/tests/01_constraint_menolak.sql` | 25 kasus yang harus ditolak constraint |
+| `db/tests/02_positif.sql` | 7 kasus data sah dan nilai default |
 | `db/tests/03_sekuens_idempotensi.sql` | 3 kasus sekuens dan `ON CONFLICT` |
 | `db/tests/04_rekap.sql` | 6 kasus rekap dan batas tanggal WIB |
 | `db/tests/05_status_pembayaran.sql` | 6 kasus kunci optimistik status dan pembayaran |
@@ -485,7 +487,7 @@ Berkas terkait di repo:
 == DDL di dokumen dan schema.sql sama
 == Menyalakan PostgreSQL (postgres:16-alpine)
 == Versi: PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
-== Tanggal mesin: 2026-11-27 09:40:32 WIB
+== Tanggal mesin: 2026-12-03 16:02:14 WIB
 == Skema
 == Data contoh
 == Pembantu
@@ -496,33 +498,33 @@ psql:/db/tests/01_constraint_menolak.sql:16: NOTICE:  PASS: id_permintaan duplik
 psql:/db/tests/01_constraint_menolak.sql:19: NOTICE:  PASS: nomor_meja berisi spasi dan tanda seru
 psql:/db/tests/01_constraint_menolak.sql:22: NOTICE:  PASS: total_harga negatif
 psql:/db/tests/01_constraint_menolak.sql:25: NOTICE:  PASS: status di luar daftar
-psql:/db/tests/01_constraint_menolak.sql:28: NOTICE:  PASS: nama pelanggan kurang dari 2 karakter
-psql:/db/tests/01_constraint_menolak.sql:32: NOTICE:  PASS: jumlah item nol
-psql:/db/tests/01_constraint_menolak.sql:35: NOTICE:  PASS: jumlah item di atas 50
-psql:/db/tests/01_constraint_menolak.sql:38: NOTICE:  PASS: item untuk pesanan yang tidak ada
-psql:/db/tests/01_constraint_menolak.sql:42: NOTICE:  PASS: kategori selain lauk/sayur
-psql:/db/tests/01_constraint_menolak.sql:45: NOTICE:  PASS: harga menu negatif
-psql:/db/tests/01_constraint_menolak.sql:48: NOTICE:  PASS: harga menu di atas 10 juta
-psql:/db/tests/01_constraint_menolak.sql:51: NOTICE:  PASS: nama menu kurang dari 2 karakter
-psql:/db/tests/01_constraint_menolak.sql:55: NOTICE:  PASS: id format lama lauk-05 ditolak
-psql:/db/tests/01_constraint_menolak.sql:58: NOTICE:  PASS: id L5 tanpa dua digit ditolak
-psql:/db/tests/01_constraint_menolak.sql:62: NOTICE:  PASS: pengeluaran nominal nol
-psql:/db/tests/01_constraint_menolak.sql:65: NOTICE:  PASS: pengeluaran nominal negatif
-psql:/db/tests/01_constraint_menolak.sql:68: NOTICE:  PASS: pengeluaran di atas Rp100 juta
-psql:/db/tests/01_constraint_menolak.sql:71: NOTICE:  PASS: pengeluaran tanpa tanggal
-psql:/db/tests/01_constraint_menolak.sql:75: NOTICE:  PASS: rekomendasi gagal tetapi punya hasil
-psql:/db/tests/01_constraint_menolak.sql:78: NOTICE:  PASS: rekomendasi berhasil tanpa hasil
-psql:/db/tests/01_constraint_menolak.sql:81: NOTICE:  PASS: tingkat pedas di luar 0-2
-psql:/db/tests/01_constraint_menolak.sql:84: NOTICE:  PASS: anggaran nol
+psql:/db/tests/01_constraint_menolak.sql:28: NOTICE:  PASS: nomor_meja kosong ditolak (wajib)
+psql:/db/tests/01_constraint_menolak.sql:31: NOTICE:  PASS: nama pelanggan kurang dari 2 karakter
+psql:/db/tests/01_constraint_menolak.sql:35: NOTICE:  PASS: jumlah item nol
+psql:/db/tests/01_constraint_menolak.sql:38: NOTICE:  PASS: jumlah item di atas 50
+psql:/db/tests/01_constraint_menolak.sql:41: NOTICE:  PASS: item untuk pesanan yang tidak ada
+psql:/db/tests/01_constraint_menolak.sql:45: NOTICE:  PASS: kategori selain lauk/sayur
+psql:/db/tests/01_constraint_menolak.sql:48: NOTICE:  PASS: harga menu negatif
+psql:/db/tests/01_constraint_menolak.sql:51: NOTICE:  PASS: harga menu di atas 10 juta
+psql:/db/tests/01_constraint_menolak.sql:54: NOTICE:  PASS: nama menu kurang dari 2 karakter
+psql:/db/tests/01_constraint_menolak.sql:58: NOTICE:  PASS: id format lama lauk-05 ditolak
+psql:/db/tests/01_constraint_menolak.sql:61: NOTICE:  PASS: id L5 tanpa dua digit ditolak
+psql:/db/tests/01_constraint_menolak.sql:65: NOTICE:  PASS: pengeluaran nominal nol
+psql:/db/tests/01_constraint_menolak.sql:68: NOTICE:  PASS: pengeluaran nominal negatif
+psql:/db/tests/01_constraint_menolak.sql:71: NOTICE:  PASS: pengeluaran di atas Rp100 juta
+psql:/db/tests/01_constraint_menolak.sql:74: NOTICE:  PASS: pengeluaran tanpa tanggal
+psql:/db/tests/01_constraint_menolak.sql:78: NOTICE:  PASS: rekomendasi gagal tetapi punya hasil
+psql:/db/tests/01_constraint_menolak.sql:81: NOTICE:  PASS: rekomendasi berhasil tanpa hasil
+psql:/db/tests/01_constraint_menolak.sql:84: NOTICE:  PASS: tingkat pedas di luar 0-2
+psql:/db/tests/01_constraint_menolak.sql:87: NOTICE:  PASS: anggaran nol
 == Tes: 02_positif.sql
 psql:/db/tests/02_positif.sql:14: NOTICE:  PASS: data contoh termuat (6 menu, 5 pesanan)
 psql:/db/tests/02_positif.sql:27: NOTICE:  PASS: subtotal item sama dengan total pesanan (14500)
-psql:/db/tests/02_positif.sql:32: NOTICE:  PASS: pesanan tanpa nomor meja diterima
-psql:/db/tests/02_positif.sql:37: NOTICE:  PASS: pesanan batal berstatus belum dibayar diterima
-psql:/db/tests/02_positif.sql:50: NOTICE:  PASS: nilai default pesanan (masuk, belum, data_uji false)
-psql:/db/tests/02_positif.sql:59: NOTICE:  PASS: menu baru tersedia secara default, harga 0 diterima
-psql:/db/tests/02_positif.sql:66: NOTICE:  PASS: riwayat berhasil dan gagal diterima
-psql:/db/tests/02_positif.sql:70: NOTICE:  PASS: pengeluaran nominal 1 (batas bawah) diterima
+psql:/db/tests/02_positif.sql:32: NOTICE:  PASS: pesanan batal berstatus belum dibayar diterima
+psql:/db/tests/02_positif.sql:45: NOTICE:  PASS: nilai default pesanan (masuk, belum, data_uji false)
+psql:/db/tests/02_positif.sql:54: NOTICE:  PASS: menu baru tersedia secara default, harga 0 diterima
+psql:/db/tests/02_positif.sql:61: NOTICE:  PASS: riwayat berhasil dan gagal diterima
+psql:/db/tests/02_positif.sql:65: NOTICE:  PASS: pengeluaran nominal 1 (batas bawah) diterima
 == Tes: 03_sekuens_idempotensi.sql
 psql:/db/tests/03_sekuens_idempotensi.sql:30: NOTICE:  PASS: replay (langkah 0) mengembalikan id yang sama tanpa menaikkan nomor
 psql:/db/tests/03_sekuens_idempotensi.sql:60: NOTICE:  PASS: ON CONFLICT menghasilkan satu pesanan, yang kalah memakan satu nomor
@@ -551,8 +553,8 @@ Negatif kontrol: constraint `pesanan_batal_tidak_dibayar` sengaja dilepas dari s
 
 | Klaim | Bukti (berkas dan jumlah kasus) |
 |---|---|
-| Constraint menolak 24 jenis data salah (status, pembayaran, nomor meja, ID menu, jumlah, harga, pengeluaran, rekomendasi, FK, duplikat) | `01_constraint_menolak.sql`: 24 PASS dengan SQLSTATE yang tepat (23514, 23505, 23503, 23502) |
-| Data sah diterima, default bekerja, subtotal = total | `02_positif.sql`: 8 PASS |
+| Constraint menolak 25 jenis data salah (status, pembayaran, nomor meja wajib dan formatnya, ID menu, jumlah, harga, pengeluaran, rekomendasi, FK, duplikat) | `01_constraint_menolak.sql`: 25 PASS dengan SQLSTATE yang tepat (23514, 23505, 23503, 23502) |
+| Data sah diterima, default bekerja, subtotal = total | `02_positif.sql`: 7 PASS |
 | Replay tidak menaikkan nomor; `ON CONFLICT` menghasilkan satu pesanan; yang kalah memakan satu nomor | `03_sekuens_idempotensi.sql`: 3 PASS. Uji berurutan, bukan balapan sungguhan |
 | Rekap Desember = pemasukan 22.000, pengeluaran 5.000, saldo 17.000; menu terlaris cocok dengan pemasukan | `04_rekap.sql`: 6 PASS |
 | Periode kosong mengembalikan nol; batas WIB benar (31 Des 23:30 dan 1 Jan 00:30) | `04_rekap.sql`: 2 PASS |
@@ -562,7 +564,7 @@ Negatif kontrol: constraint `pesanan_batal_tidak_dibayar` sengaja dilepas dari s
 
 ### A.4 Batas uji dan rencana uji M2
 
-**Status per 27 Nov 2026:** kasus di bawah sudah dijalankan terhadap Express dan PostgreSQL sungguhan lewat `npm run uji:api` (`Backend/test/api.test.ts`, semuanya lulus; jumlah terakhir 35 uji: lihat README backend). Kolom "Di mana" menunjukkan nama uji yang memeriksanya.
+**Status per 3 Des 2026:** kasus di bawah sudah dijalankan terhadap Express dan PostgreSQL sungguhan lewat `npm run uji:api` (`Backend/test/api.test.ts`, semuanya lulus; jumlah terakhir 36 uji = 29 API + 7 unit, lihat README backend). Uji rekap mengulang seed terlebih dulu (`ulangSeed`) agar nilai tidak terpengaruh data uji lain, termasuk saat tanggal run sudah masuk periode yang direkap. Kolom "Di mana" menunjukkan nama uji yang memeriksanya.
 
 | # | Kasus | Masukan | Hasil yang diharapkan | Status | Di mana |
 |---|---|---|---|---|---|

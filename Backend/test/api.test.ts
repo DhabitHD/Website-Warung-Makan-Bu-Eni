@@ -50,6 +50,22 @@ async function buatPesanan(nama: string, items = [{ menuId: 'L10', jumlah: 1 }])
   return balasan.json.data as { id: string; totalHarga: number }
 }
 
+/**
+ * Mengosongkan tabel transaksi lalu memasang ulang data contoh.
+ * Dipakai uji rekap supaya nilainya tidak terpengaruh data yang dibuat uji lain
+ * (penting ketika tanggal run sudah masuk periode yang direkap).
+ */
+async function ulangSeed(): Promise<void> {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const pool = (await import('../src/db/pool')).dapatkanPool()
+  await pool.query(
+    'TRUNCATE item_pesanan, pesanan, pengeluaran, riwayat_rekomendasi, menu RESTART IDENTITY CASCADE',
+  )
+  await pool.query("ALTER SEQUENCE pesanan_nomor_seq RESTART WITH 1")
+  await pool.query(readFileSync(resolve('db/fixtures/seed.sql'), 'utf8'))
+}
+
 async function cariPesananOwner(nama: string) {
   const daftar = await owner('GET', '/pesanan')
   const hasil = daftar.json.data.find((p: { nama: string }) => p.nama === nama)
@@ -169,6 +185,13 @@ test('masukan salah: jumlah 0 dan nomor meja tidak sah ditolak dengan rincian', 
   assert.equal(meja.json.galat.rincian[0].field, 'nomorMeja')
 })
 
+test('nomorMeja wajib: tidak dikirim atau kosong dibalas 400 dengan rincian field', async () => {
+  const { nomorMeja: _abaikan, ...tanpaMeja } = pesan([{ menuId: 'L05', jumlah: 1 }]) as Record<string, unknown>
+  const kosong = await panggil('POST', '/pesanan', { body: { ...tanpaMeja, nomorMeja: '' } })
+  assert.equal(kosong.status, 400)
+  assert.equal(kosong.json.galat.rincian[0].field, 'nomorMeja')
+})
+
 test('endpoint pemilik menolak tanpa token dan dengan token salah', async () => {
   for (const token of [null, 'token-salah-sama-sekali']) {
     const r = await panggil('GET', '/pesanan', { token })
@@ -269,6 +292,7 @@ test('pengeluaran: nominal nol dan tanggal masa depan ditolak; yang sah tersimpa
 })
 
 test('T-rekap: Desember 2026 cocok dengan skenario plan (22.000 − 5.000 = 17.000)', async () => {
+  await ulangSeed()
   const r = await owner('GET', '/rekap?dari=2026-12-01&sampai=2026-12-31')
   assert.equal(r.status, 200)
   assert.deepEqual(
@@ -359,6 +383,7 @@ test('PATCH dan DELETE /pengeluaran/:id: koreksi dan hapus; id tidak sah dibalas
 })
 
 test('GET /rekap/menu-terlaris: Desember sesuai data seed; urut jumlah lalu nama; limit dihormati', async () => {
+  await ulangSeed()
   // Pesanan dibayar Desember di seed: Ayam Goreng (1), Sop Bening (1), Bandeng Goreng (1).
   const r = await owner('GET', '/rekap/menu-terlaris?dari=2026-12-01&sampai=2026-12-31')
   assert.equal(r.status, 200)
@@ -374,6 +399,7 @@ test('GET /rekap/menu-terlaris: Desember sesuai data seed; urut jumlah lalu nama
 })
 
 test('GET /rekap/pola-jam: jam WIB pesanan Desember; batal dan data uji dikecualikan', async () => {
+  await ulangSeed()
   // Seed Desember: 12:00 (P1), 23:00 (P2), 09:00 (P3). P4 data uji dan P5 batal tidak dihitung.
   const r = await owner('GET', '/rekap/pola-jam?dari=2026-12-01&sampai=2026-12-31')
   assert.equal(r.status, 200)

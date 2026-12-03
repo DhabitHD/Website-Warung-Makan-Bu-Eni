@@ -126,7 +126,7 @@ rutePesanan.post('/', async (req, res) => {
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (id_permintaan) DO NOTHING
        RETURNING ${KOLOM_PESANAN}`,
-      [data.idPermintaan, data.nama, data.nomorMeja ?? null, data.catatan || null, totalHarga],
+      [data.idPermintaan, data.nama, data.nomorMeja, data.catatan || null, totalHarga],
     )
 
     if (!pesanan) {
