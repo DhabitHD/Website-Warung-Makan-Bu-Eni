@@ -26,22 +26,17 @@ BEGIN
   RAISE NOTICE 'PASS: subtotal item sama dengan total pesanan (14500)';
 END $$;
 
--- Pesanan tanpa nomor meja diterima (nomor_meja opsional).
-INSERT INTO pesanan (id_permintaan, nama_pelanggan, total_harga)
-VALUES (gen_random_uuid(), 'Tanpa Meja', 1000);
-DO $$ BEGIN RAISE NOTICE 'PASS: pesanan tanpa nomor meja diterima'; END $$;
-
 -- Pesanan dibatalkan tanpa pembayaran diterima (pembayaran default belum).
-INSERT INTO pesanan (id_permintaan, nama_pelanggan, total_harga, status)
-VALUES (gen_random_uuid(), 'Batal Saja', 1000, 'batal');
+INSERT INTO pesanan (id_permintaan, nama_pelanggan, nomor_meja, total_harga, status)
+VALUES (gen_random_uuid(), 'Batal Saja', 'F09', 1000, 'batal');
 DO $$ BEGIN RAISE NOTICE 'PASS: pesanan batal berstatus belum dibayar diterima'; END $$;
 
 -- Nilai default: status masuk, pembayaran belum, tersedia true, data_uji false.
 DO $$
 DECLARE r record;
 BEGIN
-  INSERT INTO pesanan (id_permintaan, nama_pelanggan, total_harga)
-  VALUES (gen_random_uuid(), 'Default', 1000)
+  INSERT INTO pesanan (id_permintaan, nama_pelanggan, nomor_meja, total_harga)
+  VALUES (gen_random_uuid(), 'Default', 'G10', 1000)
   RETURNING status, pembayaran, data_uji, dibayar_pada INTO r;
   IF r.status <> 'masuk' OR r.pembayaran <> 'belum' OR r.data_uji OR r.dibayar_pada IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL: nilai default pesanan salah: %', r;

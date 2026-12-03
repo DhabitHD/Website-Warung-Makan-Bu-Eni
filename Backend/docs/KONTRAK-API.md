@@ -74,7 +74,7 @@ Express mengubah `snake_case` (DB) menjadi `camelCase` (JSON). Frontend hanya me
 | `id` (pesanan) | `pesanan.id` | `BE-0001`, dibuat server |
 | `idPermintaan` | `pesanan.id_permintaan` | UUID dari klien |
 | `nama` (pesanan) | `pesanan.nama_pelanggan` | dari form checkout |
-| `nomorMeja` | `pesanan.nomor_meja` | opsional, `null` bila tidak ada |
+| `nomorMeja` | `pesanan.nomor_meja` | **wajib** (keputusan K4, 3 Des) |
 | `dibuatPada` | `pesanan.dibuat_pada` | |
 | `dibayarPada` | `pesanan.dibayar_pada` | `null` bila belum dibayar |
 | `menuId` (item) | `item_pesanan.menu_id` | frontend sekarang memakai `itemId`, harus diganti |
@@ -184,7 +184,7 @@ Satu item seperti di atas. `404 TIDAK_DITEMUKAN` bila tidak ada.
 {
   "idPermintaan": "3f6b8e2a-6d1f-4c7e-9a10-2b5f0c9d1e77", // UUID, dibuat frontend saat checkout dibuka
   "nama": "Toni",                                       // 2–60 karakter
-  "nomorMeja": "A01",                                   // OPSIONAL. A–Z, a–z, 0–9, '-'; maks 10 karakter
+  "nomorMeja": "A01",                                   // WAJIB. A–Z, a–z, 0–9, '-'; maks 10 karakter
   "catatan": "tanpa sambal",                            // opsional, maks 200 karakter
   "items": [
     { "menuId": "L05", "jumlah": 1 },
@@ -198,7 +198,7 @@ Satu item seperti di atas. `404 TIDAK_DITEMUKAN` bila tidak ada.
 - `menuId` yang tidak ada di tabel `menu` → `400 MASUKAN_TIDAK_SAH` dengan `rincian` (mis. `{ "field": "items.0.menuId", "pesan": "Menu tidak dikenal." }`).
   - **Mengapa bukan 404:** 404 berarti resource di URL tidak ada. Di sini URL-nya benar, dan yang salah adalah isi body, sehingga 400 dengan `rincian` lebih tepat dan menunjuk baris yang salah.
 - Item dengan `tersedia = false` → `400 MENU_HABIS`.
-- `nomorMeja` boleh tidak dikirim. Pesanan tetap tersimpan dengan `nomorMeja: null`. Pemilik melihat "tanpa meja" di daftar.
+- `nomorMeja` **wajib** (keputusan K4, 3 Des 2026). Tidak dikirim atau kosong → `400 MASUKAN_TIDAK_SAH` dengan `rincian` menunjuk field `nomorMeja`.
 - Nama dan harga dari keranjang frontend **tidak dipakai**. Server mengambil dari tabel `menu`.
 - *(Lanjutan)* `hargaDiharapkan` per item (opsional). Bila berbeda dengan harga server → `409 HARGA_BERUBAH`.
 
@@ -394,7 +394,7 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
 ```jsonc
 // permintaan
 {
-  "nomorMeja": "A01",         // opsional
+  "nomorMeja": "A01",         // opsional di sini (keputusan wajib berlaku untuk POST /pesanan)
   "suasanaHati": "sedang",    // nilai final menunggu AI (bagian 11)
   "tingkatPedas": 1,          // 0 | 1 | 2
   "anggaran": 15000           // bilangan bulat Rupiah
@@ -526,7 +526,7 @@ Pertanyaan DS yang belum dijawab:
 | 8 | Nama field deskripsi menu | **`keteranganRasa`** | Dhabit + Arya |
 | 9 | Field `porsi` | **Ikut**, nullable. Isi dari UMKM | Dhabit + UMKM |
 | 10 | Akses publik `GET /pesanan/:id` | **Ringkas**, tanpa nama dan catatan | Dhabit + Arya |
-| 11 | `nomorMeja` wajib atau opsional | **Opsional** di API, sesuai kesepakatan tim. Form checkout frontend masih mewajibkannya, perlu diputuskan Arya | Arya + Dhabit |
+| 11 | `nomorMeja` wajib atau opsional | **Wajib** — disetujui 3 Des 2026 (lembar persetujuan K4). Diterapkan: skema `NOT NULL`, validasi API, dan uji | Dhabit |
 
 ---
 
@@ -541,4 +541,4 @@ Pertanyaan DS yang belum dijawab:
 | belum ada `idPermintaan` | `crypto.randomUUID()` saat checkout dibuka, disimpan sampai pesanan sukses | `CheckoutForm` |
 | `MenuItem.deskripsi` | `keteranganRasa` | `types/menu.ts`, kartu menu |
 | belum ada `porsi` | tampilkan bila ada | `types/menu.ts` |
-| `checkoutSchema.nomorMeja` wajib | menunggu keputusan #11 | `features/checkout/schemas/checkout.ts` |
+| `checkoutSchema.nomorMeja` wajib | tetap wajib — sudah sesuai keputusan #11 | `features/checkout/schemas/checkout.ts` |
