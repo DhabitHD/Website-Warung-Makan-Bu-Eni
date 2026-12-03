@@ -554,7 +554,7 @@ Negatif kontrol: constraint `pesanan_batal_tidak_dibayar` sengaja dilepas dari s
 | Klaim | Bukti (berkas dan jumlah kasus) |
 |---|---|
 | Constraint menolak 25 jenis data salah (status, pembayaran, nomor meja wajib dan formatnya, ID menu, jumlah, harga, pengeluaran, rekomendasi, FK, duplikat) | `01_constraint_menolak.sql`: 25 PASS dengan SQLSTATE yang tepat (23514, 23505, 23503, 23502) |
-| Data sah diterima, default bekerja, subtotal = total | `02_positif.sql`: 8 PASS |
+| Data sah diterima, default bekerja, subtotal = total | `02_positif.sql`: 7 PASS |
 | Replay tidak menaikkan nomor; `ON CONFLICT` menghasilkan satu pesanan; yang kalah memakan satu nomor | `03_sekuens_idempotensi.sql`: 3 PASS. Uji berurutan, bukan balapan sungguhan |
 | Rekap Desember = pemasukan 22.000, pengeluaran 5.000, saldo 17.000; menu terlaris cocok dengan pemasukan | `04_rekap.sql`: 6 PASS |
 | Periode kosong mengembalikan nol; batas WIB benar (31 Des 23:30 dan 1 Jan 00:30) | `04_rekap.sql`: 2 PASS |
