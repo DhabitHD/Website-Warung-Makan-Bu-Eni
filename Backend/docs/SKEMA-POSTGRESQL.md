@@ -447,9 +447,7 @@ ORDER BY jam;
 6. Jalankan seed menu, lalu seed data uji dengan `data_uji = true`.
 7. Jalankan pemeriksaan bagian 5.1.
 
-Setiap perubahan skema sesudah ini dibuat sebagai berkas migrasi baru, tidak mengedit berkas lama.
-
-**Untuk database pengembangan yang sudah terpasang** (bukan yang dibuat baru): jalankan `ALTER TABLE pesanan ALTER COLUMN nomor_meja SET NOT NULL;` setelah memastikan tidak ada baris dengan `nomor_meja IS NULL`. Keputusan K4, 3 Des 2026. Sebelum migrasi produksi, cadangkan database (`pg_dump`), sesuai risiko R4 di plan.
+Setiap perubahan skema sesudah ini dibuat sebagai **berkas migrasi baru** di `db/migrations/` dan dijalankan `npm run db:migrasi` (berurutan, idempoten bila memungkinkan). Contoh: `001-nomor-meja-not-null.sql` (keputusan K4, 3 Des 2026) untuk database pengembangan yang sudah terpasang. Sebelum migrasi produksi, cadangkan database (`pg_dump`), sesuai risiko R4 di plan.
 
 
 ---
@@ -564,7 +562,7 @@ Negatif kontrol: constraint `pesanan_batal_tidak_dibayar` sengaja dilepas dari s
 
 ### A.4 Batas uji dan rencana uji M2
 
-**Status per 3 Des 2026:** kasus di bawah sudah dijalankan terhadap Express dan PostgreSQL sungguhan lewat `npm run uji:api` (`Backend/test/api.test.ts`, semuanya lulus; jumlah terakhir 36 uji = 29 API + 7 unit, lihat README backend). Uji rekap mengulang seed terlebih dulu (`ulangSeed`) agar nilai tidak terpengaruh data uji lain, termasuk saat tanggal run sudah masuk periode yang direkap. Kolom "Di mana" menunjukkan nama uji yang memeriksanya.
+**Status per 5 Des 2026:** kasus di bawah sudah dijalankan terhadap Express dan PostgreSQL sungguhan lewat `npm run uji:api` (`Backend/test/api.test.ts`, semuanya lulus; jumlah terakhir 37 uji = 30 API + 7 unit, lihat README backend). Uji rekap mengulang seed terlebih dulu (`ulangSeed`) agar nilai tidak terpengaruh data uji lain, termasuk saat tanggal run sudah masuk periode yang direkap. Kolom "Di mana" menunjukkan nama uji yang memeriksanya.
 
 | # | Kasus | Masukan | Hasil yang diharapkan | Status | Di mana |
 |---|---|---|---|---|---|
@@ -576,7 +574,7 @@ Negatif kontrol: constraint `pesanan_batal_tidak_dibayar` sengaja dilepas dari s
 | T-A6 | Batal saat sudah dibayar | `batal` untuk pesanan `dibayar` | `409` dengan pesan "Pesanan sudah dibayar…" | lulus | "T-A6 batal saat sudah dibayar" |
 | T-A7 | Balapan batal vs bayar | dua permintaan serentak | tidak pernah `batal` dan `dibayar` bersamaan | lulus | "T-A7 balapan" |
 | T-A8 | Pembayaran dikirim ulang | `dibayar` dua kali | `200`, `dibayarPada` tidak berubah | lulus | "T-A8 pembayaran idempoten" |
-| T-A9 | Pemetaan `23514` ke HTTP | constraint CHECK dilanggar | `409 KONFLIK`, bukan `500` | **hanya uji unit** | "CHECK violation 23514 dipetakan" (unit). Belum ada uji end-to-end |
+| T-A9 | Pemetaan `23514` ke HTTP | constraint CHECK dilanggar | `409 KONFLIK`, bukan `500` | **lulus** | uji "T-A9" (API). Catatan jujur: seluruh jalur API sudah berpaginasi sendiri sehingga `23514` nyata tidak tercapai lewat HTTP; uji menyimulasikan galat pada lapisan pool lalu memverifikasi pemetaan HTTP pada tumpukan penuh |
 | T-A10 | `menuId` tidak dikenal | `lauk-05` di body | `400 MASUKAN_TIDAK_SAH`, `rincian` menunjuk `items.N.menuId` | lulus | "T-A10" |
 | T-A11 | Menu habis | `S01` (habis di seed) | `400 MENU_HABIS` dengan `rincian` berisi `menuId` | lulus | "T-A11" |
 | T-A12 | Harga berubah | `hargaDiharapkan` 9000 untuk `L05` (9500) | `409 HARGA_BERUBAH`, pesanan tidak tersimpan | lulus | "T-A12" |
