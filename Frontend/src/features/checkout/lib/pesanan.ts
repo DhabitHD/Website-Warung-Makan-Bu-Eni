@@ -83,15 +83,20 @@ export function formatTanggal(iso: string): string {
   return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(waktu)
 }
 
-/** Tanggal lokal dalam format `YYYY-MM-DD` untuk perbandingan filter. */
+/**
+ * Tanggal dalam zona warung (Asia/Jakarta) berformat `YYYY-MM-DD`
+ * untuk perbandingan filter — kontrak API §1.3, bukan zona peramban.
+ */
 export function tanggalLokal(iso: string): string {
   const waktu = new Date(iso)
   if (Number.isNaN(waktu.getTime())) return ''
 
-  const tahun = waktu.getFullYear()
-  const bulan = String(waktu.getMonth() + 1).padStart(2, '0')
-  const hari = String(waktu.getDate()).padStart(2, '0')
-  return `${tahun}-${bulan}-${hari}`
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(waktu)
 }
 
 /**
