@@ -539,6 +539,6 @@ Pertanyaan DS yang belum dijawab:
 | `CartItem.itemId` | kirim sebagai `menuId` | `features/checkout/types.ts` |
 | `OrderPayload.totalHarga` | hapus dari permintaan (server menghitung) | `features/checkout/types.ts` |
 | belum ada `idPermintaan` | `crypto.randomUUID()` saat checkout dibuka, disimpan sampai pesanan sukses | `CheckoutForm` |
-| `MenuItem.deskripsi` | `keteranganRasa` | `types/menu.ts`, kartu menu |
-| belum ada `porsi` | tampilkan bila ada | `types/menu.ts` |
+| `MenuItem.deskripsi` | `keteranganRasa` (field sudah ada di tipe) | `types/menu.ts`, kartu menu |
+| belum ada `porsi` | field `porsi` & `keteranganRasa` sudah di tipe; tampilkan bila ada | `types/menu.ts` |
 | `checkoutSchema.nomorMeja` wajib | tetap wajib — sudah sesuai keputusan #11 | `features/checkout/schemas/checkout.ts` |
