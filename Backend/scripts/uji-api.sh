@@ -19,9 +19,11 @@ trap bersihkan EXIT
 # PG_NETWORK=host dipakai bila jaringan bridge Docker tidak tersedia. Dalam mode
 # host, PostgreSQL memakai port 5432 di mesin (pastikan tidak ada PostgreSQL lain).
 if [ "${PG_NETWORK:-bridge}" = "host" ]; then
+  # Mode host memakai port mesin; ubah lewat PG_HOST_PORT bila 5432 terpakai
+  # (mis. oleh database pengembangan).
+  PORT_DB="${PG_HOST_PORT:-5432}"
   docker run -d --name "$NAMA" --network host -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
-    postgres:16-alpine >/dev/null
-  PORT_DB=5432
+    postgres:16-alpine -p "$PORT_DB" >/dev/null
 else
   docker run -d --name "$NAMA" -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
     -p "$PORT_DB:5432" postgres:16-alpine >/dev/null
