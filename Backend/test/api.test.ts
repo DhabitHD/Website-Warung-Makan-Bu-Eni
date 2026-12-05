@@ -451,3 +451,22 @@ test('T-A9: pelanggaran CHECK 23514 dari database dibalas 409 KONFLIK, bukan 500
   }
   assert.equal(terpicu, true, 'simulasi tidak terpicu')
 })
+
+test('GET /pesanan/:id publik: ringkas tanpa nama & catatan; pemilik: lengkap', async () => {
+  const p = await buatPesanan('Uji Dua Bentuk', [{ menuId: 'L05', jumlah: 1 }])
+
+  const publik = await panggil('GET', `/pesanan/${p.id}`)
+  assert.equal(publik.status, 200)
+  assert.equal(publik.json.data.id, p.id)
+  assert.equal(publik.json.data.nama, undefined)
+  assert.equal(publik.json.data.catatan, undefined)
+  assert.equal(publik.json.data.items[0].menuId, undefined)
+  assert.equal(publik.json.data.items[0].nama, 'Ayam Goreng')
+  assert.equal(publik.json.data.items[0].subtotal, 9500)
+
+  const pemilik = await owner('GET', `/pesanan/${p.id}`)
+  assert.equal(pemilik.status, 200)
+  assert.equal(pemilik.json.data.nama, 'Uji Dua Bentuk')
+  assert.equal(pemilik.json.data.items[0].menuId, 'L05')
+  assert.equal(pemilik.json.data.items[0].harga, 9500)
+})

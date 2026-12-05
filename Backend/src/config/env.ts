@@ -18,8 +18,11 @@ const envSchema = z.object({
     .min(16, 'PEMILIK_TOKEN minimal 16 karakter.')
     .optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
-  AI_BASE_URL: z.string().url().optional(),
-  AI_API_KEY: z.string().min(1).optional(),
+  // AI_* dipakai endpoint rekomendasi (aktivasi menunggu K9). Dibiarkan string
+  // opsional agar placeholder di .env tidak menggagalkan server; keabsahan URL
+  // diperiksa saat dipakai dan kegagalannya diperlakukan sebagai AI_TIDAK_TERSEDIA.
+  AI_BASE_URL: z.string().optional(),
+  AI_API_KEY: z.string().optional(),
 })
 
 const hasil = envSchema.safeParse(process.env)
