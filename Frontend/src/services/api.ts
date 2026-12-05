@@ -1,0 +1,121 @@
+/**
+ * Klien HTTP untuk REST `/api/v1/` (Backend Express).
+ *
+ * - Base URL dari `VITE_API_URL` (default `http://localhost:3000/api/v1`).
+ * - Token pemilik statis dari `VITE_PEMILIK_TOKEN` (tier Inti, KONTRAK-API §7).
+ *   Setelah `POST /auth/login` tersedia, token diganti hasil login.
+ * - Sukses satu data: `{ data: ... }` → nilai `data`.
+ * - Galat: `{ galat: { kode, pesan, rincian? } }` → `GalatApi`.
+ *
+ * Catatan keamanan: nilai `VITE_*` ikut ke bundel. Token statis hanya untuk
+ * demo lokal; jangan dipakai di produksi sebelum login sungguhan aktif.
+ */
+
+const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1').replace(
+  /\/+$/,
+  '',
+)
+const TOKEN_PEMILIK = import.meta.env.VITE_PEMILIK_TOKEN as string | undefined
+
+interface BadanGalat {
+  kode: string
+  pesan: string
+  rincian?: unknown[]
+}
+
+/** Galat terstruktur dari API (`galat.kode`) atau kegagalan jaringan (`JARINGAN`). */
+export class GalatApi extends Error {
+  status: number
+  kode: string
+  rincian?: unknown[]
+
+  constructor(status: number, kode: string, pesan: string, rincian?: unknown[]) {
+    super(pesan)
+    this.name = 'GalatApi'
+    this.status = status
+    this.kode = kode
+    this.rincian = rincian
+  }
+}
+
+function ekstrakGalat(isi: unknown): BadanGalat | null {
+  if (typeof isi !== 'object' || isi === null || !('galat' in isi)) return null
+
+  const galat = (isi as { galat?: Partial<BadanGalat> }).galat
+  if (!galat || typeof galat.pesan !== 'string') return null
+
+  return {
+    kode: typeof galat.kode === 'string' ? galat.kode : 'SERVER',
+    pesan: galat.pesan,
+    rincian: Array.isArray(galat.rincian) ? galat.rincian : undefined,
+  }
+}
+
+/** Pesan pertama dari `rincian` yang bisa ditampilkan ke pengguna. */
+function pesanRincian(rincian: unknown[] | undefined): string | undefined {
+  for (const butir of rincian ?? []) {
+    if (typeof butir !== 'object' || butir === null) continue
+    const pesan = (butir as { pesan?: unknown }).pesan
+    if (typeof pesan === 'string' && pesan !== '') return pesan
+  }
+  return undefined
+}
+
+/** Panggil endpoint API dan kembalikan isi `data`. */
+export async function minta<T>(jalur: string, opsi: RequestInit = {}): Promise<T> {
+  const headers = new Headers(opsi.headers)
+  if (opsi.body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (TOKEN_PEMILIK) {
+    headers.set('Authorization', `Bearer ${TOKEN_PEMILIK}`)
+  }
+
+  let respons: Response
+  try {
+    respons = await fetch(`${BASE_URL}${jalur}`, { ...opsi, headers })
+  } catch {
+    throw new GalatApi(
+      0,
+      'JARINGAN',
+      'Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.',
+    )
+  }
+
+  const teks = await respons.text()
+  let isi: unknown = null
+  if (teks !== '') {
+    try {
+      isi = JSON.parse(teks)
+    } catch {
+      isi = null
+    }
+  }
+
+  if (!respons.ok) {
+    const galat = ekstrakGalat(isi)
+    throw new GalatApi(
+      respons.status,
+      galat?.kode ?? 'SERVER',
+      pesanRincian(galat?.rincian) ?? galat?.pesan ?? 'Permintaan gagal diproses server.',
+      galat?.rincian,
+    )
+  }
+
+  if (typeof isi !== 'object' || isi === null || !('data' in isi)) {
+    throw new GalatApi(respons.status, 'SERVER', 'Respons server tidak dikenali.')
+  }
+
+  return (isi as { data: T }).data
+}
+
+/** Pesan galat yang bisa langsung ditampilkan di UI. */
+export function pesanGalat(error: unknown): string {
+  if (error instanceof GalatApi) {
+    return pesanRincian(error.rincian) ?? error.message
+  }
+  if (error instanceof Error) {
+    return error.message
+  }
+  return 'Terjadi kesalahan. Coba lagi.'
+}

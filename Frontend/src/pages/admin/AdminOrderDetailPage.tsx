@@ -1,4 +1,3 @@
-import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, CreditCard, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -13,20 +12,21 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { BadgePesanan } from '@/features/checkout/components/admin/BadgePesanan'
-import { usePesanan } from '@/features/checkout/hooks/usePesanan'
+import { KeadaanPesanan } from '@/features/checkout/components/admin/KeadaanPesanan'
+import {
+  usePesanan,
+  useUbahPembayaranPesanan,
+  useUbahStatusPesanan,
+} from '@/features/checkout/hooks/usePesanan'
 import {
   bisaBatalkan,
   formatWaktu,
   labelPembayaran,
   labelStatusPesanan,
 } from '@/features/checkout/lib/pesanan'
-import {
-  ubahPembayaranPesanan,
-  ubahStatusPesanan,
-} from '@/features/checkout/services/order.service'
-import type { StatusPembayaran, StatusPesanan } from '@/features/checkout/types'
 import { formatRupiah, formatRupiahFull } from '@/lib/currency'
 import { cn } from '@/lib/utils'
+import { GalatApi, pesanGalat } from '@/services/api'
 
 interface PesanAksi {
   jenis: 'sukses' | 'galat'
@@ -36,15 +36,11 @@ interface PesanAksi {
 /** Detail satu pesanan + aksi ubah status dan pembayaran (milik Arya). */
 export function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const pesanan = usePesanan(id)
+  const { data: pesanan, isLoading, isError, error, refetch } = usePesanan(id)
   const [pesan, setPesan] = useState<PesanAksi | null>(null)
   const [konfirmasiBatal, setKonfirmasiBatal] = useState(false)
 
-  const mutasiStatus = useMutation({
-    mutationFn: (status: StatusPesanan) => {
-      if (!pesanan) throw new Error('Pesanan tidak ditemukan.')
-      return ubahStatusPesanan(pesanan.id, status)
-    },
+  const mutasiStatus = useUbahStatusPesanan({
     onSuccess: (hasil) => {
       setPesan({
         jenis: 'sukses',
@@ -53,18 +49,11 @@ export function AdminOrderDetailPage() {
       setKonfirmasiBatal(false)
     },
     onError: (error) => {
-      setPesan({
-        jenis: 'galat',
-        teks: error instanceof Error ? error.message : 'Gagal mengubah status pesanan.',
-      })
+      setPesan({ jenis: 'galat', teks: pesanGalat(error) })
     },
   })
 
-  const mutasiPembayaran = useMutation({
-    mutationFn: (pembayaran: StatusPembayaran) => {
-      if (!pesanan) throw new Error('Pesanan tidak ditemukan.')
-      return ubahPembayaranPesanan(pesanan.id, pembayaran)
-    },
+  const mutasiPembayaran = useUbahPembayaranPesanan({
     onSuccess: (hasil) => {
       setPesan({
         jenis: 'sukses',
@@ -72,12 +61,46 @@ export function AdminOrderDetailPage() {
       })
     },
     onError: (error) => {
-      setPesan({
-        jenis: 'galat',
-        teks: error instanceof Error ? error.message : 'Gagal mengubah pembayaran.',
-      })
+      setPesan({ jenis: 'galat', teks: pesanGalat(error) })
     },
   })
+
+  if (isLoading) {
+    return (
+      <div>
+        <KeadaanPesanan jenis="memuat" />
+      </div>
+    )
+  }
+
+  if (isError) {
+    if (error instanceof GalatApi && error.status === 404) {
+      return (
+        <div>
+          <EmptyState
+            judul="Pesanan tidak ditemukan"
+            deskripsi="Pesanan dengan nomor ini mungkin sudah dihapus atau tautannya salah."
+          />
+          <div className="mt-6 flex justify-center">
+            <Link to="/admin/pesanan" className="btn-outline w-auto px-4">
+              Kembali ke daftar pesanan
+            </Link>
+          </div>
+        </div>
+      )
+    }
+
+    return (
+      <div>
+        <KeadaanPesanan jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+        <div className="mt-6 flex justify-center">
+          <Link to="/admin/pesanan" className="btn-outline w-auto px-4">
+            Kembali ke daftar pesanan
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   if (!pesanan) {
     return (
@@ -236,7 +259,7 @@ export function AdminOrderDetailPage() {
                 <Button
                   type="button"
                   variant="accent"
-                  onClick={() => mutasiStatus.mutate('diproses')}
+                  onClick={() => mutasiStatus.mutate({ id: pesanan.id, status: 'diproses' })}
                   disabled={sibuk}
                 >
                   {mutasiStatus.isPending && (
@@ -250,7 +273,7 @@ export function AdminOrderDetailPage() {
                 <Button
                   type="button"
                   variant="accent"
-                  onClick={() => mutasiStatus.mutate('selesai')}
+                  onClick={() => mutasiStatus.mutate({ id: pesanan.id, status: 'selesai' })}
                   disabled={sibuk}
                 >
                   {mutasiStatus.isPending && (
@@ -303,7 +326,7 @@ export function AdminOrderDetailPage() {
                     type="button"
                     variant="destructive"
                     size="sm"
-                    onClick={() => mutasiStatus.mutate('batal')}
+                    onClick={() => mutasiStatus.mutate({ id: pesanan.id, status: 'batal' })}
                     disabled={sibuk}
                   >
                     Ya, batalkan
@@ -332,7 +355,7 @@ export function AdminOrderDetailPage() {
                   <Button
                     type="button"
                     variant="default"
-                    onClick={() => mutasiPembayaran.mutate('dibayar')}
+                    onClick={() => mutasiPembayaran.mutate({ id: pesanan.id, pembayaran: 'dibayar' })}
                     disabled={sibuk}
                   >
                     {mutasiPembayaran.isPending && (
@@ -347,7 +370,7 @@ export function AdminOrderDetailPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => mutasiPembayaran.mutate('belum')}
+                    onClick={() => mutasiPembayaran.mutate({ id: pesanan.id, pembayaran: 'belum' })}
                     disabled={sibuk}
                   >
                     {mutasiPembayaran.isPending && (

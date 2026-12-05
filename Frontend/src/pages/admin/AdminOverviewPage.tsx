@@ -2,14 +2,17 @@ import { ClipboardList, Clock, TrendingUp, Wallet } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { KartuStatistik } from '@/features/checkout/components/admin/KartuStatistik'
+import { KeadaanPesanan } from '@/features/checkout/components/admin/KeadaanPesanan'
 import { TabelPesanan } from '@/features/checkout/components/admin/TabelPesanan'
 import { useDaftarPesanan } from '@/features/checkout/hooks/usePesanan'
 import { TANGGAL_HARI_INI, tanggalLokal } from '@/features/checkout/lib/pesanan'
 import { formatRupiahFull } from '@/lib/currency'
+import { pesanGalat } from '@/services/api'
 
 /** Halaman awal /admin — ringkasan pesanan dan transaksi hari ini. */
 export function AdminOverviewPage() {
-  const pesanan = useDaftarPesanan()
+  const { data, isLoading, isError, error, refetch } = useDaftarPesanan()
+  const pesanan = useMemo(() => data ?? [], [data])
 
   const ringkasan = useMemo(() => {
     const hariIni = pesanan.filter(
@@ -54,49 +57,71 @@ export function AdminOverviewPage() {
         </Link>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KartuStatistik
-          label="Pesanan hari ini"
-          nilai={ringkasan.jumlahHariIni}
-          keterangan="Tidak termasuk pesanan dibatalkan"
-          ikon={<ClipboardList className="size-5" aria-hidden="true" />}
-        />
-        <KartuStatistik
-          label="Pesanan aktif"
-          nilai={ringkasan.aktif}
-          keterangan="Masuk atau sedang diproses"
-          ikon={<Clock className="size-5" aria-hidden="true" />}
-        />
-        <KartuStatistik
-          label="Belum dibayar"
-          nilai={ringkasan.belumDibayar}
-          keterangan="Perlu ditandai saat pelanggan membayar"
-          ikon={<Wallet className="size-5" aria-hidden="true" />}
-        />
-        <KartuStatistik
-          label="Pemasukan hari ini"
-          nilai={formatRupiahFull(ringkasan.pemasukanHariIni)}
-          keterangan="Hanya pesanan berstatus dibayar"
-          ikon={<TrendingUp className="size-5" aria-hidden="true" />}
-        />
-      </div>
-
-      <section aria-labelledby="pesanan-terbaru" className="mt-8">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="pesanan-terbaru" className="font-display text-2xl font-medium text-ink">
-              Pesanan terbaru
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Lima pesanan terakhir yang masuk, termasuk yang sudah selesai.
-            </p>
-          </div>
-          <Link to="/admin/pesanan" className="text-sm font-medium text-brand hover:underline">
-            Semua pesanan
-          </Link>
+      {isLoading && (
+        <div className="mt-6">
+          <KeadaanPesanan jenis="memuat" />
         </div>
-        <TabelPesanan pesanan={terbaru} />
-      </section>
+      )}
+
+      {isError && (
+        <div className="mt-6">
+          <KeadaanPesanan jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+        </div>
+      )}
+
+      {!isLoading && !isError && (
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KartuStatistik
+              label="Pesanan hari ini"
+              nilai={ringkasan.jumlahHariIni}
+              keterangan="Tidak termasuk pesanan dibatalkan"
+              ikon={<ClipboardList className="size-5" aria-hidden="true" />}
+            />
+            <KartuStatistik
+              label="Pesanan aktif"
+              nilai={ringkasan.aktif}
+              keterangan="Masuk atau sedang diproses"
+              ikon={<Clock className="size-5" aria-hidden="true" />}
+            />
+            <KartuStatistik
+              label="Belum dibayar"
+              nilai={ringkasan.belumDibayar}
+              keterangan="Perlu ditandai saat pelanggan membayar"
+              ikon={<Wallet className="size-5" aria-hidden="true" />}
+            />
+            <KartuStatistik
+              label="Pemasukan hari ini"
+              nilai={formatRupiahFull(ringkasan.pemasukanHariIni)}
+              keterangan="Hanya pesanan berstatus dibayar"
+              ikon={<TrendingUp className="size-5" aria-hidden="true" />}
+            />
+          </div>
+
+          <section aria-labelledby="pesanan-terbaru" className="mt-8">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2
+                  id="pesanan-terbaru"
+                  className="font-display text-2xl font-medium text-ink"
+                >
+                  Pesanan terbaru
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Lima pesanan terakhir yang masuk, termasuk yang sudah selesai.
+                </p>
+              </div>
+              <Link
+                to="/admin/pesanan"
+                className="text-sm font-medium text-brand hover:underline"
+              >
+                Semua pesanan
+              </Link>
+            </div>
+            <TabelPesanan pesanan={terbaru} />
+          </section>
+        </>
+      )}
     </div>
   )
 }

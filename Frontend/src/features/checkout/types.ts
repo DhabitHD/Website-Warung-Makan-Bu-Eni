@@ -34,7 +34,11 @@ export interface OrderPayload {
 /** Pesanan lengkap seperti yang dikembalikan API pemilik. */
 export interface OrderResult {
   id: string
-  idPermintaan: string
+  /**
+   * Hanya dikirim klien saat `POST /pesanan` (idempotensi). Respons API tidak
+   * memuatnya, jadi opsional di data yang ditampilkan.
+   */
+  idPermintaan?: string
   nama: string
   nomorMeja: string
   catatan?: string

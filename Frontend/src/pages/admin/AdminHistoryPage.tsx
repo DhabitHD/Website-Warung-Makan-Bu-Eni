@@ -2,11 +2,13 @@ import { CheckCircle2, Wallet, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { FilterPesanan } from '@/features/checkout/components/admin/FilterPesanan'
 import { KartuStatistik } from '@/features/checkout/components/admin/KartuStatistik'
+import { KeadaanPesanan } from '@/features/checkout/components/admin/KeadaanPesanan'
 import { TabelPesanan } from '@/features/checkout/components/admin/TabelPesanan'
 import { useDaftarPesanan } from '@/features/checkout/hooks/usePesanan'
 import { tanggalLokal } from '@/features/checkout/lib/pesanan'
 import type { StatusPembayaran, StatusPesanan } from '@/features/checkout/types'
 import { formatRupiahFull } from '@/lib/currency'
+import { pesanGalat } from '@/services/api'
 
 const OPSI_STATUS: StatusPesanan[] = ['selesai', 'batal']
 
@@ -15,7 +17,8 @@ const KELAS_TANGGAL =
 
 /** Riwayat pesanan selesai/dibatalkan dan ringkasan transaksi (milik Arya). */
 export function AdminHistoryPage() {
-  const pesanan = useDaftarPesanan()
+  const { data, isLoading, isError, error, refetch } = useDaftarPesanan()
+  const pesanan = useMemo(() => data ?? [], [data])
   const [pencarian, setPencarian] = useState('')
   const [status, setStatus] = useState<StatusPesanan | 'semua'>('semua')
   const [pembayaran, setPembayaran] = useState<StatusPembayaran | 'semua'>('semua')
@@ -66,87 +69,103 @@ export function AdminHistoryPage() {
         </p>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <KartuStatistik
-          label="Pesanan selesai"
-          nilai={ringkasan.selesai}
-          keterangan="Sesuai filter yang aktif"
-          ikon={<CheckCircle2 className="size-5" aria-hidden="true" />}
-        />
-        <KartuStatistik
-          label="Pesanan dibatalkan"
-          nilai={ringkasan.batal}
-          keterangan="Tidak dihitung sebagai pemasukan"
-          ikon={<XCircle className="size-5" aria-hidden="true" />}
-        />
-        <KartuStatistik
-          label="Pemasukan"
-          nilai={formatRupiahFull(ringkasan.pemasukan)}
-          keterangan="Hanya pesanan berstatus dibayar"
-          ikon={<Wallet className="size-5" aria-hidden="true" />}
-        />
-      </div>
-
-      <div className="mt-6">
-        <FilterPesanan
-          pencarian={pencarian}
-          onPencarian={setPencarian}
-          status={status}
-          onStatus={setStatus}
-          pembayaran={pembayaran}
-          onPembayaran={setPembayaran}
-          opsiStatus={OPSI_STATUS}
-        />
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="riwayat-dari" className="text-xs font-medium text-muted-foreground">
-            Dari tanggal
-          </label>
-          <input
-            id="riwayat-dari"
-            type="date"
-            value={dari}
-            max={sampai || undefined}
-            onChange={(event) => setDari(event.target.value)}
-            className={KELAS_TANGGAL}
-          />
+      {isLoading && (
+        <div className="mt-6">
+          <KeadaanPesanan jenis="memuat" />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="riwayat-sampai" className="text-xs font-medium text-muted-foreground">
-            Sampai tanggal
-          </label>
-          <input
-            id="riwayat-sampai"
-            type="date"
-            value={sampai}
-            min={dari || undefined}
-            onChange={(event) => setSampai(event.target.value)}
-            className={KELAS_TANGGAL}
-          />
-        </div>
-        {(dari !== '' || sampai !== '') && (
-          <button
-            type="button"
-            onClick={() => {
-              setDari('')
-              setSampai('')
-            }}
-            className="h-11 text-sm font-medium text-brand hover:underline"
-          >
-            Hapus filter tanggal
-          </button>
-        )}
-      </div>
+      )}
 
-      <div className="mt-6">
-        <TabelPesanan
-          pesanan={hasil}
-          judulKosong="Belum ada riwayat pesanan"
-          deskripsiKosong="Pesanan yang sudah selesai atau dibatalkan akan muncul di sini."
-        />
-      </div>
+      {isError && (
+        <div className="mt-6">
+          <KeadaanPesanan jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+        </div>
+      )}
+
+      {!isLoading && !isError && (
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <KartuStatistik
+              label="Pesanan selesai"
+              nilai={ringkasan.selesai}
+              keterangan="Sesuai filter yang aktif"
+              ikon={<CheckCircle2 className="size-5" aria-hidden="true" />}
+            />
+            <KartuStatistik
+              label="Pesanan dibatalkan"
+              nilai={ringkasan.batal}
+              keterangan="Tidak dihitung sebagai pemasukan"
+              ikon={<XCircle className="size-5" aria-hidden="true" />}
+            />
+            <KartuStatistik
+              label="Pemasukan"
+              nilai={formatRupiahFull(ringkasan.pemasukan)}
+              keterangan="Hanya pesanan berstatus dibayar"
+              ikon={<Wallet className="size-5" aria-hidden="true" />}
+            />
+          </div>
+
+          <div className="mt-6">
+            <FilterPesanan
+              pencarian={pencarian}
+              onPencarian={setPencarian}
+              status={status}
+              onStatus={setStatus}
+              pembayaran={pembayaran}
+              onPembayaran={setPembayaran}
+              opsiStatus={OPSI_STATUS}
+            />
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="riwayat-dari" className="text-xs font-medium text-muted-foreground">
+                Dari tanggal
+              </label>
+              <input
+                id="riwayat-dari"
+                type="date"
+                value={dari}
+                max={sampai || undefined}
+                onChange={(event) => setDari(event.target.value)}
+                className={KELAS_TANGGAL}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="riwayat-sampai" className="text-xs font-medium text-muted-foreground">
+                Sampai tanggal
+              </label>
+              <input
+                id="riwayat-sampai"
+                type="date"
+                value={sampai}
+                min={dari || undefined}
+                onChange={(event) => setSampai(event.target.value)}
+                className={KELAS_TANGGAL}
+              />
+            </div>
+            {(dari !== '' || sampai !== '') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDari('')
+                  setSampai('')
+                }}
+                className="h-11 text-sm font-medium text-brand hover:underline"
+              >
+                Hapus filter tanggal
+              </button>
+            )}
+          </div>
+
+          <div className="mt-6">
+            <TabelPesanan
+              pesanan={hasil}
+              judulKosong="Belum ada riwayat pesanan"
+              deskripsiKosong="Pesanan yang sudah selesai atau dibatalkan akan muncul di sini."
+            />
+          </div>
+        </>
+      )}
     </div>
   )
 }
