@@ -54,7 +54,7 @@ export function AdminOverviewPage() {
         </Link>
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KartuStatistik
           label="Pesanan hari ini"
           nilai={ringkasan.jumlahHariIni}

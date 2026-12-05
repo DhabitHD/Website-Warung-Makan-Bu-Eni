@@ -123,8 +123,8 @@ export function AdminOrderDetailPage() {
         <BadgePesanan status={pesanan.status} pembayaran={pesanan.pembayaran} />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex flex-col gap-6">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-6">
           <section
             aria-labelledby="rincian-pesanan"
             className="rounded-xl border border-border bg-surface shadow-card"
@@ -208,10 +208,10 @@ export function AdminOrderDetailPage() {
           </section>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <section
             aria-labelledby="tindakan-pesanan"
-            className="rounded-xl border border-border bg-surface p-5 shadow-card"
+            className="min-w-0 rounded-xl border border-border bg-surface p-5 shadow-card"
           >
             <h2 id="tindakan-pesanan" className="font-display text-2xl font-medium text-ink">
               Tindakan
