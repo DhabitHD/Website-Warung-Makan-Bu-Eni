@@ -206,7 +206,7 @@ export function AdminMenuFormPage() {
             <Label htmlFor="foto">Nama file foto</Label>
             <Input
               id="foto"
-              placeholder="contoh: tempegarit.jpg"
+              placeholder="contoh: L05.jpg"
               aria-invalid={Boolean(errors.foto)}
               {...register('foto')}
             />
