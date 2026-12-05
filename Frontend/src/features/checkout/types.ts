@@ -31,11 +31,14 @@ export interface OrderPayload {
   items: ItemPermintaan[]
 }
 
-/** Pesanan lengkap seperti yang dikembalikan API pemilik. */
+/**
+ * Pesanan yang dikembalikan API. Bentuk pemilik berisi `nama` dan `catatan`;
+ * bentuk publik ringkas (GET /pesanan/:id tanpa token) tidak memuatnya.
+ */
 export interface OrderResult {
   id: string
   idPermintaan: string
-  nama: string
+  nama?: string
   nomorMeja: string
   catatan?: string
   items: ItemPesanan[]

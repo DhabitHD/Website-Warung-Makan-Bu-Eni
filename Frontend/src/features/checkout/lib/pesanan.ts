@@ -70,6 +70,7 @@ export function formatWaktu(iso: string): string {
   if (Number.isNaN(waktu.getTime())) return '—'
 
   return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(waktu)
@@ -80,7 +81,7 @@ export function formatTanggal(iso: string): string {
   const waktu = new Date(iso)
   if (Number.isNaN(waktu.getTime())) return '—'
 
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(waktu)
+  return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium' }).format(waktu)
 }
 
 /**
@@ -100,8 +101,10 @@ export function tanggalLokal(iso: string): string {
 }
 
 /**
- * Tanggal hari ini dihitung sekali saat modul dimuat, bukan saat render,
- * supaya tidak memicu aturan purity React dan cukup untuk demo satu sesi.
+ * Tanggal hari ini (WIB). Dipanggil saat perlu, bukan dihitung statis saat
+ * modul dimuat — sesi yang melewati tengah malam tetap memakai tanggal benar.
+ * Aman dipanggil saat render: Intl.DateTimeFormat tidak terpengaruh purity.
  */
-const SEKARANG = new Date()
-export const TANGGAL_HARI_INI = tanggalLokal(SEKARANG.toISOString())
+export function tanggalHariIni(): string {
+  return tanggalLokal(new Date().toISOString())
+}
