@@ -1,8 +1,12 @@
-/** Data admin demo — Tahap 4 mengganti fungsi ini dengan POST /auth/login. */
-const KREDENSIAL_DEMO = {
-  username: 'admin',
-  password: 'eni123',
-}
+/**
+ * Data admin demo — Tahap 4 mengganti fungsi ini dengan POST /auth/login.
+ * Kata sandi demo TIDAK disimpan di repositori (AGENTS.md §2.4): diambil dari
+ * env lokal `.env` (`VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD`), dibagikan
+ * ke pemilik warung lewat kanal tim, bukan lewat kode.
+ */
+const envDemo = import.meta.env as Record<string, string | undefined>
+const USERNAME_DEMO = envDemo.VITE_DEMO_USERNAME
+const KATA_SANDI_DEMO = envDemo.VITE_DEMO_PASSWORD
 
 export interface SesiAdmin {
   username: string
@@ -19,13 +23,19 @@ const JEDA_LOGIN_MS = 400
 export async function loginAdmin(username: string, password: string): Promise<SesiAdmin> {
   await new Promise((resolve) => setTimeout(resolve, JEDA_LOGIN_MS))
 
+  if (!USERNAME_DEMO || !KATA_SANDI_DEMO) {
+    throw new Error(
+      'Kredensial demo belum diatur di .env (VITE_DEMO_USERNAME, VITE_DEMO_PASSWORD).',
+    )
+  }
+
   const cocok =
-    username.trim().toLowerCase() === KREDENSIAL_DEMO.username &&
-    password === KREDENSIAL_DEMO.password
+    username.trim().toLowerCase() === USERNAME_DEMO.toLowerCase() &&
+    password === KATA_SANDI_DEMO
 
   if (!cocok) {
     throw new Error('Username atau password salah. Coba periksa lagi.')
   }
 
-  return { username: KREDENSIAL_DEMO.username, nama: 'Bu Eni' }
+  return { username: USERNAME_DEMO, nama: 'Bu Eni' }
 }
