@@ -419,3 +419,35 @@ test('tanggal tidak ada di kalender dibalas 400, bukan 500', async () => {
   const keluar = await owner('POST', '/pengeluaran', { keterangan: 'Uji kalender', nominal: 1000, tanggal: '2026-02-31' })
   assert.equal(keluar.status, 400)
 })
+
+test('T-A9: pelanggaran CHECK 23514 dari database dibalas 409 KONFLIK, bukan 500', async () => {
+  const p = await buatPesanan('Uji Pemetaan 23514')
+  const { dapatkanPool } = await import('../src/db/pool')
+  const pool = dapatkanPool()
+  const asli = pool.query.bind(pool)
+  let terpicu = false
+
+  // Galat CHECK disimulasikan pada lapisan pool saat UPDATE pembayaran berjalan.
+  // Alasan: seluruh jalur API sudah berpaginasi sendiri, sehingga 23514 nyata
+  // tidak dapat dicapai lewat HTTP tanpa pintu belakang. Yang diuji: pemetaan
+  // galat database ke HTTP pada tumpukan penuh (route + penangan galat).
+  ;(pool as unknown as { query: unknown }).query = async (...argumen: unknown[]) => {
+    const sql = String(argumen[0] ?? '')
+    if (!terpicu && sql.includes('SET pembayaran = $3')) {
+      terpicu = true
+      const galat = new Error('simulasi pelanggaran CHECK') as { code?: string }
+      galat.code = '23514'
+      throw galat
+    }
+    return asli(...(argumen as [string, unknown[]?]))
+  }
+
+  try {
+    const r = await owner('PATCH', `/pesanan/${p.id}/pembayaran`, { pembayaran: 'dibayar' })
+    assert.equal(r.status, 409)
+    assert.equal(r.json.galat.kode, 'KONFLIK')
+  } finally {
+    ;(pool as unknown as { query: unknown }).query = asli
+  }
+  assert.equal(terpicu, true, 'simulasi tidak terpicu')
+})
