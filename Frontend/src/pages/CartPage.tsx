@@ -7,6 +7,7 @@ import { CartItemRow } from '@/features/cart/components/CartItemRow'
 import { CartSummary } from '@/features/cart/components/CartSummary'
 import { bacaNomorMeja } from '@/features/cart/lib/meja'
 import { useCartStore } from '@/features/cart/store/cart-store'
+import { RekomendasiForm } from '@/features/checkout/components/RekomendasiForm'
 
 export function CartPage() {
   const items = useCartStore((state) => state.items)
@@ -18,6 +19,7 @@ export function CartPage() {
   const checkoutUrl = nomorMeja
     ? `/checkout?table=${encodeURIComponent(nomorMeja)}`
     : '/checkout'
+  const rekomendasi = <RekomendasiForm nomorMeja={nomorMeja} />
 
   return (
     <PageShell>
@@ -54,10 +56,13 @@ export function CartPage() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
+            <div className="mt-10">{rekomendasi}</div>
           </div>
         ) : (
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
             <section aria-labelledby="daftar-pesanan" className="min-w-0">
+              <div className="mb-6">{rekomendasi}</div>
+
               <div className="rounded-xl border border-border bg-surface px-5 shadow-card">
                 <h2 id="daftar-pesanan" className="sr-only">
                   Daftar pesanan
