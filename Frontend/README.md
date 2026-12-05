@@ -74,6 +74,6 @@ src/
 | Dhabit (Lead) | Login admin, layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
 | Arya | Dashboard pesanan, detail & status pesanan, riwayat, ringkasan transaksi | ⏳ (kerangka rute siap) |
 
-Buka `http://localhost:5173/admin/login` — akun demo: **admin** / **eni123**.
+Buka `http://localhost:5173/admin/login` — masuk dengan kredensial demo dari `.env` lokal (`VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD`; nilainya dibagikan lewat kanal tim).
 
 > Data menu saat ini masih **mock** (`src/features/menu/services/menu.mock.ts`) dan akan diganti dengan respons API pada Tahap 4. Login admin juga masih mock — auth asli menyusul bersama backend.

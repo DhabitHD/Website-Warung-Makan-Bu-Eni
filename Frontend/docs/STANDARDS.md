@@ -231,4 +231,5 @@ main
 
 Nomor meja dibaca dari query: `/menu?table=A01`.
 Rute `/admin/*` dijaga `RequireAuth` — sesi login mock disimpan di localStorage
-(`warung.sesiAdmin`), akun demo: `admin` / `eni123`.
+(`warung.sesiAdmin`). Kredensial demo memakai `VITE_DEMO_USERNAME` /
+`VITE_DEMO_PASSWORD` dari `.env` lokal — tidak disimpan di repositori.
