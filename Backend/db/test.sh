@@ -35,13 +35,15 @@ echo "== DDL di dokumen dan schema.sql sama"
 
 echo "== Menyalakan PostgreSQL ($IMAGE)"
 # PG_NETWORK=host dipakai bila jaringan bridge Docker tidak tersedia
-# (galat "failed to add the host ... operation not supported"). Tidak ada port
-# yang dipetakan, karena semua perintah psql berjalan lewat docker exec.
+# (galat "failed to add the host ... operation not supported"). Semua perintah
+# psql berjalan lewat docker exec, sehingga port diatur lewat argumen postgres
+# (-p). PG_HOST_PORT berguna bila port 5432 mesin sudah terpakai.
 JARINGAN="${PG_NETWORK:-bridge}"
+PORT_DB="${PG_HOST_PORT:-5432}"
 docker run -d --name "$NAMA" --network "$JARINGAN" \
   -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
   -v "$DIR:/db:ro" \
-  "$IMAGE" >/dev/null
+  "$IMAGE" -p "$PORT_DB" >/dev/null
 
 # Image resmi menjalankan server sementara lalu me-restart-nya. Tunggu sampai
 # pesan "ready to accept connections" muncul dua kali, supaya tidak masuk
@@ -61,11 +63,11 @@ if [ "$siap" -ne 1 ]; then
 fi
 
 psql_di_container() {
-  docker exec -i "$NAMA" psql -U postgres -d warung \
+  docker exec -i "$NAMA" psql -U postgres -d warung -p "$PORT_DB" \
     -X -q -v ON_ERROR_STOP=1 "$@"
 }
 
-echo "== Versi: $(docker exec "$NAMA" psql -U postgres -d warung -tAc 'SELECT version()')"
+echo "== Versi: $(docker exec "$NAMA" psql -U postgres -d warung -p "$PORT_DB" -tAc 'SELECT version()')"
 echo "== Tanggal mesin: $(date '+%Y-%m-%d %H:%M:%S %Z')"
 
 echo "== Skema"
