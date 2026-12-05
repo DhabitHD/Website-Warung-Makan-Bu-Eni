@@ -71,7 +71,7 @@ PG_NETWORK=host npm run uji:api   # bila jaringan bridge Docker gagal (port 5432
 ./db/test.sh                      # skema saja, 47 kasus (lihat db/README.md)
 ```
 
-`uji:api` menjalankan 30 uji API dan 7 uji unit. Hasil dan batas ujinya ada di `docs/SKEMA-POSTGRESQL.md` Lampiran A.4.
+`uji:api` menjalankan 39 uji API dan 7 uji unit. Hasil dan batas ujinya ada di `docs/SKEMA-POSTGRESQL.md` Lampiran A.4.
 
 ## Keputusan yang diambil di kode
 
