@@ -28,7 +28,7 @@ Sumber kontrak: `Backend/docs/KONTRAK-API.md` versi 3 (cabang `feature/backend-s
 | 8 | `useOrderStore` + `MOCK_PESANAN` | `features/checkout/store/order-store.ts`, `services/order.mock.ts` | API sebagai sumber data tunggal | Hapus persist localStorage `warung.pesanan.v1` setelah API aktif. |
 | 9 | `simpanPesananTerakhir` / `bacaPesananTerakhir` | `order.service.ts` (sessionStorage `warung.pesananTerakhir`) | `GET /api/v1/pesanan/:id` publik (Lanjutan) | Sementara cukup dari respons `POST /pesanan`. |
 | 10 | Validasi `checkoutSchema`, `orderPayloadSchema` | `features/checkout/schemas/` | Tetap di klien + Zod di server | Pesan galat klien dipetakan ke `galat.rincian` bila perlu. |
-| 11 | Sesi `useAuthStore` (mock `admin/eni123`) | `features/auth/store/auth-store.ts` | `POST /api/v1/auth/login` | Token statis di Inti, login sungguhan di Lanjutan. `401 TANPA_HAK` → arahkan ke `/admin/login`. |
+| 11 | Sesi `useAuthStore` (mock, kredensial dari env) | `features/auth/store/auth-store.ts` | `POST /api/v1/auth/login` | Token statis di Inti, login sungguhan di Lanjutan. `401 TANPA_HAK` → arahkan ke `/admin/login`. |
 | 12 | Statistik dihitung lokal | `pages/admin/AdminOverviewPage.tsx`, `AdminHistoryPage.tsx` | `GET /api/v1/rekap`, `/rekap/menu-terlaris` | Logika Dasbor milik Galih & Thalib; Arya hanya integrasi tampilan. |
 | 13 | `RekomendasiForm` di halaman keranjang | `features/checkout/components/RekomendasiForm.tsx`, `services/rekomendasi.service.ts` | `POST /api/v1/rekomendasi` | Form sudah bisa dipakai tanpa menambah rute. Daftar `suasanaHati` masih contoh kontrak §9, ganti setelah final tim AI. |
 | 14 | Pengeluaran belum ada | — | `POST/GET /api/v1/pengeluaran` | Milik Dhabit; dasbor menampilkan hasilnya. |
