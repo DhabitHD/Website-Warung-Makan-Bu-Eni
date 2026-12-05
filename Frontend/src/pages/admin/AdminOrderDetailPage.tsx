@@ -145,8 +145,8 @@ export function AdminOrderDetailPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pesanan.items.map((item) => (
-                  <TableRow key={item.menuId ?? item.nama}>
+                {pesanan.items.map((item, indeks) => (
+                  <TableRow key={`${item.menuId ?? item.nama}-${indeks}`}>
                     <TableCell className="font-medium text-ink">{item.nama}</TableCell>
                     <TableCell className="text-right whitespace-nowrap text-muted-foreground">
                       {item.harga !== undefined ? `Rp${formatRupiah(item.harga)}` : '—'}

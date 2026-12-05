@@ -111,9 +111,9 @@ export function OrderSuccessPage() {
             </dl>
 
             <ul className="divide-y divide-border">
-              {pesanan.items.map((item) => (
+              {pesanan.items.map((item, indeks) => (
                 <li
-                  key={item.menuId ?? item.nama}
+                  key={`${item.menuId ?? item.nama}-${indeks}`}
                   className="flex items-start justify-between gap-3 py-3 text-sm"
                 >
                   <div>

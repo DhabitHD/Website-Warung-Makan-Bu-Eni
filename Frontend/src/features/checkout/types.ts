@@ -9,10 +9,11 @@ export type StatusPembayaran = 'belum' | 'dibayar'
 /**
  * Item pesanan yang sudah disalin dari menu saat pesanan dibuat.
  * `menuId` dan `harga` tidak ada pada bentuk publik ringkas
- * (GET /pesanan/:id tanpa token — KONTRAK-API §4.4).
+ * (GET /pesanan/:id tanpa token — KONTRAK-API §4.4);
+ * `menuId` bernilai `null` bila menu asalnya sudah dihapus.
  */
 export interface ItemPesanan {
-  menuId?: string
+  menuId?: string | null
   nama: string
   harga?: number
   jumlah: number
