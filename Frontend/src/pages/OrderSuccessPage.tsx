@@ -113,13 +113,15 @@ export function OrderSuccessPage() {
             <ul className="divide-y divide-border">
               {pesanan.items.map((item) => (
                 <li
-                  key={item.menuId}
+                  key={item.menuId ?? item.nama}
                   className="flex items-start justify-between gap-3 py-3 text-sm"
                 >
                   <div>
                     <p className="font-medium text-ink">{item.nama}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.jumlah} × Rp{formatRupiah(item.harga)}
+                      {item.harga !== undefined
+                        ? `${item.jumlah} × Rp${formatRupiah(item.harga)}`
+                        : `${item.jumlah} porsi`}
                     </p>
                   </div>
                   <p className="font-medium text-ink">Rp{formatRupiah(item.subtotal)}</p>
