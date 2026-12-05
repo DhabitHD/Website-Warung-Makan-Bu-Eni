@@ -65,6 +65,14 @@ export function MenuItemCard({ menu, onTambah, className }: MenuItemCardProps) {
             <span className="text-ink/75">Rp</span>
             {formatRupiah(menu.harga)}
           </p>
+          {menu.porsi && (
+            <p className="text-xs text-muted-foreground">{menu.porsi}</p>
+          )}
+          {menu.keteranganRasa && (
+            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+              {menu.keteranganRasa}
+            </p>
+          )}
         </div>
         <button
           type="button"
