@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { KartuStatistik } from '@/features/checkout/components/admin/KartuStatistik'
 import { TabelPesanan } from '@/features/checkout/components/admin/TabelPesanan'
 import { useDaftarPesanan } from '@/features/checkout/hooks/usePesanan'
-import { TANGGAL_HARI_INI, tanggalLokal } from '@/features/checkout/lib/pesanan'
+import { tanggalHariIni, tanggalLokal } from '@/features/checkout/lib/pesanan'
 import { formatRupiahFull } from '@/lib/currency'
 
 /** Halaman awal /admin — ringkasan pesanan dan transaksi hari ini. */
@@ -13,7 +13,7 @@ export function AdminOverviewPage() {
 
   const ringkasan = useMemo(() => {
     const hariIni = pesanan.filter(
-      (item) => item.status !== 'batal' && tanggalLokal(item.dibuatPada) === TANGGAL_HARI_INI,
+      (item) => item.status !== 'batal' && tanggalLokal(item.dibuatPada) === tanggalHariIni(),
     )
     const aktif = pesanan.filter(
       (item) => item.status === 'masuk' || item.status === 'diproses',
@@ -26,7 +26,7 @@ export function AdminOverviewPage() {
         (item) =>
           item.pembayaran === 'dibayar' &&
           item.dibayarPada !== null &&
-          tanggalLokal(item.dibayarPada) === TANGGAL_HARI_INI,
+          tanggalLokal(item.dibayarPada) === tanggalHariIni(),
       )
       .reduce((total, item) => total + item.totalHarga, 0)
 
