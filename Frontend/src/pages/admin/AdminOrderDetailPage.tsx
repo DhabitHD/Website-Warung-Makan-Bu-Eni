@@ -146,10 +146,10 @@ export function AdminOrderDetailPage() {
               </TableHeader>
               <TableBody>
                 {pesanan.items.map((item) => (
-                  <TableRow key={item.menuId}>
+                  <TableRow key={item.menuId ?? item.nama}>
                     <TableCell className="font-medium text-ink">{item.nama}</TableCell>
                     <TableCell className="text-right whitespace-nowrap text-muted-foreground">
-                      Rp{formatRupiah(item.harga)}
+                      {item.harga !== undefined ? `Rp${formatRupiah(item.harga)}` : '—'}
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground">
                       {item.jumlah}

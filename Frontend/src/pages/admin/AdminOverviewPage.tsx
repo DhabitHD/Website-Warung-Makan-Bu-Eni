@@ -25,7 +25,7 @@ export function AdminOverviewPage() {
       .filter(
         (item) =>
           item.pembayaran === 'dibayar' &&
-          item.dibayarPada !== null &&
+          item.dibayarPada != null &&
           tanggalLokal(item.dibayarPada) === tanggalHariIni(),
       )
       .reduce((total, item) => total + item.totalHarga, 0)
