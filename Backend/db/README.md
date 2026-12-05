@@ -12,6 +12,12 @@ Butuh Docker. Dari folder `Backend/`:
 
 Skrip menyalakan PostgreSQL 16 di container bersih, memasang skema dan data contoh, lalu menjalankan semua tes di `tests/`. Lulus jika keluarannya memuat `SEMUA TES LULUS` dan kode keluarnya `0`.
 
+Port host (mode `host`) diatur dengan `PG_HOST_PORT` (default 5432) — berguna bila port 5432 terpakai oleh database pengembangan:
+
+```bash
+PG_NETWORK=host PG_HOST_PORT=5434 ./db/test.sh
+```
+
 Versi PostgreSQL bisa diganti dengan `PG_IMAGE`:
 
 ```bash
