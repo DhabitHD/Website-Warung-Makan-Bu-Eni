@@ -111,7 +111,7 @@ export function AdminLoginPage() {
           </button>
 
           <p className="mt-4 rounded-lg bg-secondary px-3 py-2 text-center text-xs text-muted-foreground">
-            Masuk dengan akun demo yang dibagikan tim.
+            Masuk dengan akun pemilik (kredensial dibagikan tim).
           </p>
         </form>
       </div>

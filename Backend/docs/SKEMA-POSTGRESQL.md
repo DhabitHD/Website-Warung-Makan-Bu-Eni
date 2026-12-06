@@ -562,7 +562,7 @@ Negatif kontrol: constraint `pesanan_batal_tidak_dibayar` sengaja dilepas dari s
 
 ### A.4 Batas uji dan rencana uji M2
 
-**Status per 5 Des 2026:** kasus di bawah sudah dijalankan terhadap Express dan PostgreSQL sungguhan lewat `npm run uji:api` (`Backend/test/api.test.ts`, semuanya lulus; jumlah terakhir 37 uji = 30 API + 7 unit, lihat README backend). Uji rekap mengulang seed terlebih dulu (`ulangSeed`) agar nilai tidak terpengaruh data uji lain, termasuk saat tanggal run sudah masuk periode yang direkap. Kolom "Di mana" menunjukkan nama uji yang memeriksanya.
+**Status per 5 Des 2026:** kasus di bawah sudah dijalankan terhadap Express dan PostgreSQL sungguhan lewat `npm run uji:api` (`Backend/test/api.test.ts`, semuanya lulus; jumlah terakhir 46 uji = 39 API + 7 unit, lihat README backend). Uji rekap mengulang seed terlebih dulu (`ulangSeed`) agar nilai tidak terpengaruh data uji lain, termasuk saat tanggal run sudah masuk periode yang direkap. Kolom "Di mana" menunjukkan nama uji yang memeriksanya.
 
 | # | Kasus | Masukan | Hasil yang diharapkan | Status | Di mana |
 |---|---|---|---|---|---|

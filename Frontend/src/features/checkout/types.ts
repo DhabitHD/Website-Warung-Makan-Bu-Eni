@@ -6,11 +6,16 @@ export type StatusPesanan = 'masuk' | 'diproses' | 'selesai' | 'batal'
 /** Status pembayaran pesanan. Pemasukan hanya dihitung dari `dibayar`. */
 export type StatusPembayaran = 'belum' | 'dibayar'
 
-/** Item pesanan yang sudah disalin dari menu saat pesanan dibuat. */
+/**
+ * Item pesanan yang sudah disalin dari menu saat pesanan dibuat.
+ * `menuId` dan `harga` tidak ada pada bentuk publik ringkas
+ * (GET /pesanan/:id tanpa token — KONTRAK-API §4.4);
+ * `menuId` bernilai `null` bila menu asalnya sudah dihapus.
+ */
 export interface ItemPesanan {
-  menuId: string
+  menuId?: string | null
   nama: string
-  harga: number
+  harga?: number
   jumlah: number
   subtotal: number
 }
@@ -31,7 +36,10 @@ export interface OrderPayload {
   items: ItemPermintaan[]
 }
 
-/** Pesanan lengkap seperti yang dikembalikan API pemilik. */
+/**
+ * Pesanan yang dikembalikan API. Bentuk pemilik berisi `nama` dan `catatan`;
+ * bentuk publik ringkas (GET /pesanan/:id tanpa token) tidak memuatnya.
+ */
 export interface OrderResult {
   id: string
   /**
@@ -39,7 +47,8 @@ export interface OrderResult {
    * memuatnya, jadi opsional di data yang ditampilkan.
    */
   idPermintaan?: string
-  nama: string
+  /** Tidak ada pada bentuk publik ringkas. */
+  nama?: string
   nomorMeja: string
   catatan?: string
   items: ItemPesanan[]
@@ -47,7 +56,8 @@ export interface OrderResult {
   status: StatusPesanan
   pembayaran: StatusPembayaran
   dibuatPada: string
-  dibayarPada: string | null
+  /** Tidak ada pada bentuk publik ringkas. */
+  dibayarPada?: string | null
 }
 
 /** Nilai `suasanaHati` yang dikirim ke `POST /api/v1/rekomendasi`. */

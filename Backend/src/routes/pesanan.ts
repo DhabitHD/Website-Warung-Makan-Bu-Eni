@@ -2,9 +2,15 @@ import { Router } from 'express'
 import type { PoolClient } from 'pg'
 import { dalamTransaksi, dapatkanPool } from '../db/pool'
 import { GalatApi } from '../lib/galat'
-import { petaPesanan, type ItemRow, type MenuRow, type PesananRow } from '../lib/pemetaan'
+import {
+  petaPesanan,
+  petaPesananRingkas,
+  type ItemRow,
+  type MenuRow,
+  type PesananRow,
+} from '../lib/pemetaan'
 import { pesananBaru, pesananQuery, ubahPembayaran, ubahStatus, uraikan } from '../lib/skema'
-import { wajibPemilik } from '../middleware/auth'
+import { apakahTokenPemilikSah, wajibPemilik } from '../middleware/auth'
 
 export const rutePesanan = Router()
 
@@ -172,9 +178,18 @@ rutePesanan.get('/', wajibPemilik, async (req, res) => {
   res.json({ data: await muatBanyak(dapatkanPool(), rows) })
 })
 
-/** GET /pesanan/:id — pemilik, versi lengkap (KONTRAK-API 5.2). */
-rutePesanan.get('/:id', wajibPemilik, async (req, res) => {
-  res.json({ data: await muatSatu(dapatkanPool(), String(req.params.id)) })
+/**
+ * GET /pesanan/:id — dua bentuk (KONTRAK-API §3):
+ * tanpa token → ringkas untuk halaman konfirmasi (§4.4, tanpa nama & catatan);
+ * pemilik → versi lengkap (§5.2).
+ */
+rutePesanan.get('/:id', async (req, res) => {
+  const data = await muatSatu(dapatkanPool(), String(req.params.id))
+  if (apakahTokenPemilikSah(req)) {
+    res.json({ data })
+    return
+  }
+  res.json({ data: petaPesananRingkas(data) })
 })
 
 /**

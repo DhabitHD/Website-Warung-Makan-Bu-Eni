@@ -389,6 +389,8 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
 
 ## 6. Rekomendasi kombinasi (integrasi AI, Lanjutan)
 
+> **Status:** endpoint **sudah diterapkan** — validasi, pemeriksaan ulang harga/ketersediaan/anggaran, riwayat, timeout, dan fallback `kodeAlasan` berjalan. **Aktivasi menunggu K9**: daftar final `suasanaHati` diisi di `Backend/src/lib/rekomendasi.ts` (satu-satunya berkas yang perlu diubah); selama kosong, endpoint membalas `AI_TIDAK_TERSEDIA` dan mencatat setiap percobaan.
+
 ### 6.1 `POST /rekomendasi`
 
 ```jsonc

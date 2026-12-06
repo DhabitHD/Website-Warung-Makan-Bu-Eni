@@ -451,3 +451,261 @@ test('T-A9: pelanggaran CHECK 23514 dari database dibalas 409 KONFLIK, bukan 500
   }
   assert.equal(terpicu, true, 'simulasi tidak terpicu')
 })
+
+test('GET /pesanan/:id publik: ringkas tanpa nama & catatan; pemilik: lengkap', async () => {
+  const p = await buatPesanan('Uji Dua Bentuk', [{ menuId: 'L05', jumlah: 1 }])
+
+  const publik = await panggil('GET', `/pesanan/${p.id}`)
+  assert.equal(publik.status, 200)
+  assert.equal(publik.json.data.id, p.id)
+  assert.equal(publik.json.data.nama, undefined)
+  assert.equal(publik.json.data.catatan, undefined)
+  assert.equal(publik.json.data.items[0].menuId, undefined)
+  assert.equal(publik.json.data.items[0].nama, 'Ayam Goreng')
+  assert.equal(publik.json.data.items[0].subtotal, 9500)
+
+  const pemilik = await owner('GET', `/pesanan/${p.id}`)
+  assert.equal(pemilik.status, 200)
+  assert.equal(pemilik.json.data.nama, 'Uji Dua Bentuk')
+  assert.equal(pemilik.json.data.items[0].menuId, 'L05')
+  assert.equal(pemilik.json.data.items[0].harga, 9500)
+})
+
+// ===== POST /rekomendasi =====
+
+import { DAFTAR_SUASANA_HATI } from '../src/lib/rekomendasi'
+
+async function serverAI(jawaban: unknown, jedaMs = 0): Promise<{ url: string; tutup: () => Promise<void> }> {
+  const http = await import('node:http')
+  const server = http.createServer((_req, res) => {
+    setTimeout(() => {
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify(jawaban))
+    }, jedaMs)
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()))
+  const alamat = server.address() as { port: number }
+  return { url: `http://127.0.0.1:${alamat.port}`, tutup: () => new Promise<void>((r) => server.close(() => r())) }
+}
+
+/** Memakai env AI untuk satu uji, lalu mengembalikan nilai semula. */
+async function denganAI(baseURL: string | undefined, timeoutMs = 8000, uji: () => Promise<void>): Promise<void> {
+  const env = (await import('../src/config/env')).env
+  const urlLama = env.AI_BASE_URL
+  const batasLama = env.AI_TIMEOUT_MS
+  env.AI_BASE_URL = baseURL
+  env.AI_TIMEOUT_MS = timeoutMs
+  try {
+    await uji()
+  } finally {
+    env.AI_BASE_URL = urlLama
+    env.AI_TIMEOUT_MS = batasLama
+  }
+}
+
+/**
+ * Mensimulasikan kondisi pasca-K9: daftar suasanaHati diisi sementara
+ * (bukan daftar final AI) agar jalur dalam endpoint rekomendasi dapat
+ * diuji. Produksi tetap terkunci sampai daftar final ditetapkan.
+ */
+async function denganK9Turun(uji: () => Promise<void>): Promise<void> {
+  const asli = [...DAFTAR_SUASANA_HATI]
+  DAFTAR_SUASANA_HATI.push('senang', 'sedang', 'capek', 'sedih')
+  try {
+    await uji()
+  } finally {
+    DAFTAR_SUASANA_HATI.length = 0
+    for (const nilai of asli) DAFTAR_SUASANA_HATI.push(nilai)
+  }
+}
+
+async function riwayatTerakhir() {
+  const { dapatkanPool } = await import('../src/db/pool')
+  const { rows: [r] } = await dapatkanPool().query<{ sumber_model: string; kode_alasan: string | null; total_harga: number | null; suasana_hati: string; anggaran: number }>(
+    'SELECT sumber_model, kode_alasan, total_harga, suasana_hati, anggaran FROM riwayat_rekomendasi ORDER BY id DESC LIMIT 1',
+  )
+  return r!
+}
+
+test('rekomendasi: K9 belum turun (AI tak dikonfigurasi) → 200 data null AI_TIDAK_TERSEDIA + riwayat gagal terekam', async () => {
+  await denganAI(undefined, 8000, async () => {
+    const r = await panggil('POST', '/rekomendasi', {
+      body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 20000 },
+    })
+    assert.equal(r.status, 200)
+    assert.equal(r.json.data, null)
+    assert.equal(r.json.kodeAlasan, 'AI_TIDAK_TERSEDIA')
+    assert.match(r.json.alasan, /pilih menu sendiri/)
+
+    const rj = await riwayatTerakhir()
+    assert.equal(rj.sumber_model, 'gagal')
+    assert.equal(rj.kode_alasan, 'AI_TIDAK_TERSEDIA')
+    assert.equal(rj.suasana_hati, 'sedang')
+    assert.equal(rj.anggaran, 20000)
+  })
+})
+
+test('rekomendasi: masukan salah → 400 dengan rincian field', async () => {
+  const pedas = await panggil('POST', '/rekomendasi', {
+    body: { suasanaHati: 'sedang', tingkatPedas: 5, anggaran: 15000 },
+  })
+  assert.equal(pedas.status, 400)
+  assert.equal(pedas.json.galat.rincian[0].field, 'tingkatPedas')
+
+  const anggaran = await panggil('POST', '/rekomendasi', {
+    body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: -1000 },
+  })
+  assert.equal(anggaran.status, 400)
+  assert.equal(anggaran.json.galat.rincian[0].field, 'anggaran')
+})
+
+test('rekomendasi (simulasi K9 turun): anggaran di bawah menu termurah → ANGGARAN_TERLALU_RENDAH tanpa memanggil AI', async () => {
+  await denganK9Turun(async () => {
+    await denganAI('http://127.0.0.1:1', 8000, async () => {
+      const r = await panggil('POST', '/rekomendasi', {
+        body: { suasanaHati: 'sedih', tingkatPedas: 0, anggaran: 1000 },
+      })
+      assert.equal(r.status, 200)
+      assert.equal(r.json.data, null)
+      assert.equal(r.json.kodeAlasan, 'ANGGARAN_TERLALU_RENDAH')
+      assert.match(r.json.alasan, /terlalu kecil/)
+      const rj = await riwayatTerakhir()
+      assert.equal(rj.kode_alasan, 'ANGGARAN_TERLALU_RENDAH')
+    })
+  })
+})
+
+test('rekomendasi (simulasi K9 turun): sayur habis semua → MENU_TIDAK_CUKUP; dipulihkan setelahnya', async () => {
+  await denganK9Turun(async () => {
+    await denganAI('http://127.0.0.1:1', 8000, async () => {
+      try {
+        assert.equal((await owner('PATCH', '/menu/S07', { tersedia: false })).status, 200)
+        const r = await panggil('POST', '/rekomendasi', {
+          body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 15000 },
+        })
+        assert.equal(r.json.kodeAlasan, 'MENU_TIDAK_CUKUP')
+      } finally {
+        assert.equal((await owner('PATCH', '/menu/S07', { tersedia: true })).status, 200)
+      }
+    })
+  })
+})
+
+test('rekomendasi (simulasi K9 turun): jawaban AI sah → sukses setelah pemeriksaan ulang; riwayat sukses terekam', async () => {
+  const server = await serverAI({ items: [{ menu_id: 'L05' }, { menu_id: 'S07' }], sumber_model: 'fine-tune', alasan: 'Kombinasi uji.' })
+  try {
+    await denganK9Turun(async () => {
+      await denganAI(server.url, 8000, async () => {
+        const r = await panggil('POST', '/rekomendasi', {
+          body: { nomorMeja: 'A01', suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 20000 },
+        })
+        assert.equal(r.status, 200)
+        assert.notEqual(r.json.data, null)
+        assert.deepEqual(
+          r.json.data.items.map((x: { menuId: string }) => x.menuId),
+          ['L05', 'S07'],
+        )
+        assert.equal(r.json.data.totalHarga, 14500)
+        assert.equal(r.json.data.sumberModel, 'fine-tune')
+        assert.ok(r.json.data.riwayatId > 0)
+
+        const rj = await riwayatTerakhir()
+        assert.equal(rj.sumber_model, 'fine-tune')
+        assert.equal(rj.kode_alasan, null)
+        assert.equal(rj.total_harga, 14500)
+      })
+    })
+  } finally {
+    await server.tutup()
+  }
+})
+
+test('rekomendasi (simulasi K9 turun): jawaban AI memuat menu tak dikenal → AI_TIDAK_TERSEDIA setelah pemeriksaan ulang', async () => {
+  const server = await serverAI({ items: [{ menu_id: 'L99' }], sumber_model: 'llm' })
+  try {
+    await denganK9Turun(async () => {
+      await denganAI(server.url, 8000, async () => {
+        const r = await panggil('POST', '/rekomendasi', {
+          body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 20000 },
+        })
+        assert.equal(r.status, 200)
+        assert.equal(r.json.data, null)
+        assert.equal(r.json.kodeAlasan, 'AI_TIDAK_TERSEDIA')
+        const rj = await riwayatTerakhir()
+        assert.equal(rj.sumber_model, 'gagal')
+      })
+    })
+  } finally {
+    await server.tutup()
+  }
+})
+
+test('rekomendasi (simulasi K9 turun): jawaban AI melebihi anggaran → AI_TIDAK_TERSEDIA (hasil gagal pemeriksaan)', async () => {
+  const server = await serverAI({ items: [{ menu_id: 'L06', jumlah: 1 }, { menu_id: 'S05', jumlah: 1 }], sumber_model: 'llm' })
+  try {
+    await denganK9Turun(async () => {
+      await denganAI(server.url, 8000, async () => {
+        const r = await panggil('POST', '/rekomendasi', {
+          body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 15000 },
+        })
+        assert.equal(r.json.data, null)
+        assert.equal(r.json.kodeAlasan, 'AI_TIDAK_TERSEDIA')
+      })
+    })
+  } finally {
+    await server.tutup()
+  }
+})
+
+test('rekomendasi (simulasi K9 turun): AI lambat melewati batas waktu → AI_TIDAK_TERSEDIA', async () => {
+  const server = await serverAI({ items: [{ menu_id: 'L05' }, { menu_id: 'S07' }] }, 400)
+  try {
+    await denganK9Turun(async () => {
+      await denganAI(server.url, 100, async () => {
+        const r = await panggil('POST', '/rekomendasi', {
+          body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 20000 },
+        })
+        assert.equal(r.status, 200)
+        assert.equal(r.json.data, null)
+        assert.equal(r.json.kodeAlasan, 'AI_TIDAK_TERSEDIA')
+      })
+    })
+  } finally {
+    await server.tutup()
+  }
+})
+
+// ===== POST /auth/login =====
+
+test('login: kredensial sah → 200 token JWT yang dipakai endpoint pemilik', async () => {
+  const r = await panggil('POST', '/auth/login', {
+    body: { username: 'pemilik-uji', password: 'sandi-uji' },
+  })
+  assert.equal(r.status, 200)
+  assert.ok(r.json.data.token.length > 20)
+  assert.match(r.json.data.kedaluwarsaPada, /^\d{4}-\d{2}-\d{2}T/)
+  assert.equal(r.json.data.admin.username, 'pemilik-uji')
+
+  const daftar = await panggil('GET', '/pesanan', { token: r.json.data.token })
+  assert.equal(daftar.status, 200)
+})
+
+test('login: password salah dan username tidak dikenal → 401', async () => {
+  const sandiSalah = await panggil('POST', '/auth/login', {
+    body: { username: 'pemilik-uji', password: 'bukan-sandi' },
+  })
+  assert.equal(sandiSalah.status, 401)
+  assert.equal(sandiSalah.json.galat.kode, 'TANPA_HAK')
+
+  const userSalah = await panggil('POST', '/auth/login', {
+    body: { username: 'tidak-ada', password: 'sandi-uji' },
+  })
+  assert.equal(userSalah.status, 401)
+})
+
+test('login: body kosong → 400 dengan rincian', async () => {
+  const r = await panggil('POST', '/auth/login', { body: {} })
+  assert.equal(r.status, 400)
+  const fields = r.json.galat.rincian.map((x: { field: string }) => x.field)
+  assert.ok(fields.includes('username') && fields.includes('password'))
+})

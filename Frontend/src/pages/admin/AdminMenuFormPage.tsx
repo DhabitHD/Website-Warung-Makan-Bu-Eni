@@ -30,10 +30,14 @@ const menuSchema = z.object({
     .trim()
     .min(1, 'Nama file foto wajib diisi.')
     .max(80, 'Nama file terlalu panjang.'),
-  deskripsi: z
+  porsi: z
     .string()
     .trim()
-    .max(200, 'Deskripsi maksimal 200 karakter.'),
+    .max(40, 'Porsi maksimal 40 karakter.'),
+  keteranganRasa: z
+    .string()
+    .trim()
+    .max(200, 'Keterangan rasa maksimal 200 karakter.'),
   tersedia: z.boolean(),
 })
 
@@ -71,7 +75,8 @@ export function AdminMenuFormPage() {
           kategori: menuLama.kategori,
           harga: String(menuLama.harga),
           foto: menuLama.foto,
-          deskripsi: menuLama.deskripsi ?? '',
+          porsi: menuLama.porsi ?? '',
+          keteranganRasa: menuLama.keteranganRasa ?? '',
           tersedia: menuLama.tersedia !== false,
         }
       : {
@@ -79,7 +84,8 @@ export function AdminMenuFormPage() {
           kategori: 'lauk',
           harga: '',
           foto: '',
-          deskripsi: '',
+          porsi: '',
+          keteranganRasa: '',
           tersedia: true,
         },
   })
@@ -117,7 +123,9 @@ export function AdminMenuFormPage() {
       kategori: values.kategori,
       harga: values.harga,
       foto: values.foto,
-      deskripsi: values.deskripsi.trim() === '' ? undefined : values.deskripsi,
+      porsi: values.porsi.trim() === '' ? undefined : values.porsi.trim(),
+      keteranganRasa:
+        values.keteranganRasa.trim() === '' ? undefined : values.keteranganRasa.trim(),
       tersedia: values.tersedia,
     })
     navigate('/admin/menu')
@@ -140,7 +148,7 @@ export function AdminMenuFormPage() {
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {modeEdit
-          ? 'Perbarui nama, harga, kategori, atau ketersediaan menu.'
+          ? 'Perbarui nama, harga, atau ketersediaan menu.'
           : 'Lengkapi data menu baru untuk tampil di halaman pelanggan.'}
       </p>
 
@@ -175,7 +183,8 @@ export function AdminMenuFormPage() {
               <Label htmlFor="kategori">Kategori</Label>
               <select
                 id="kategori"
-                className="flex h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
+                disabled={modeEdit}
+                className="flex h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
                 {...register('kategori')}
               >
                 {KATEGORI.map((kat) => (
@@ -186,6 +195,11 @@ export function AdminMenuFormPage() {
               </select>
               {errors.kategori && (
                 <p className="text-xs text-destructive">{errors.kategori.message}</p>
+              )}
+              {modeEdit && (
+                <p className="text-xs text-muted-foreground">
+                  Kategori tidak bisa diubah saat mengedit — awalan ID (L/S) mengikuti kategori.
+                </p>
               )}
             </div>
 
@@ -203,29 +217,40 @@ export function AdminMenuFormPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
+            <Label htmlFor="porsi">Porsi (opsional)</Label>
+            <Input
+              id="porsi"
+              placeholder="contoh: 1 potong"
+              aria-invalid={Boolean(errors.porsi)}
+              {...register('porsi')}
+            />
+            {errors.porsi && <p className="text-xs text-destructive">{errors.porsi.message}</p>}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="foto">Nama file foto</Label>
             <Input
               id="foto"
-              placeholder="contoh: tempegarit.jpg"
+              placeholder="contoh: L05.jpg"
               aria-invalid={Boolean(errors.foto)}
               {...register('foto')}
             />
             {errors.foto && <p className="text-xs text-destructive">{errors.foto.message}</p>}
             <p className="text-xs text-muted-foreground">
-              Gambar asli menyusul bersama penyimpanan file (Tahap 4).
+              Berkas gambar ada di <code>Frontend/public/foto-menu/</code>.
             </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="deskripsi">Deskripsi (opsional)</Label>
+            <Label htmlFor="keteranganRasa">Keterangan rasa (opsional)</Label>
             <Textarea
-              id="deskripsi"
-              placeholder="contoh: Tempe digarit bumbu ungkep, digoreng kering."
-              aria-invalid={Boolean(errors.deskripsi)}
-              {...register('deskripsi')}
+              id="keteranganRasa"
+              placeholder="contoh: Gurih dan sedikit asin."
+              aria-invalid={Boolean(errors.keteranganRasa)}
+              {...register('keteranganRasa')}
             />
-            {errors.deskripsi && (
-              <p className="text-xs text-destructive">{errors.deskripsi.message}</p>
+            {errors.keteranganRasa && (
+              <p className="text-xs text-destructive">{errors.keteranganRasa.message}</p>
             )}
           </div>
 

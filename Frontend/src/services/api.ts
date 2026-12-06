@@ -2,20 +2,27 @@
  * Klien HTTP untuk REST `/api/v1/` (Backend Express).
  *
  * - Base URL dari `VITE_API_URL` (default `http://localhost:3000/api/v1`).
- * - Token pemilik statis dari `VITE_PEMILIK_TOKEN` (tier Inti, KONTRAK-API §7).
- *   Setelah `POST /auth/login` tersedia, token diganti hasil login.
+ * - Token pemilik diambil dari sesi login (`POST /auth/login`, JWT). Bila sesi
+ *   belum ada, dipakai `VITE_PEMILIK_TOKEN` untuk demo lokal (tier Inti).
  * - Sukses satu data: `{ data: ... }` → nilai `data`.
  * - Galat: `{ galat: { kode, pesan, rincian? } }` → `GalatApi`.
  *
- * Catatan keamanan: nilai `VITE_*` ikut ke bundel. Token statis hanya untuk
- * demo lokal; jangan dipakai di produksi sebelum login sungguhan aktif.
+ * Catatan keamanan: nilai `VITE_*` ikut ke bundel. `VITE_PEMILIK_TOKEN` hanya
+ * untuk demo lokal dan harus dikosongkan saat deployment publik.
  */
+
+import { useAuthStore } from '@/features/auth/store/auth-store'
 
 const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api/v1').replace(
   /\/+$/,
   '',
 )
 const TOKEN_PEMILIK = import.meta.env.VITE_PEMILIK_TOKEN as string | undefined
+
+/** Token JWT dari sesi login; fallback token statis hanya untuk demo lokal. */
+function tokenAktif(): string | undefined {
+  return useAuthStore.getState().admin?.token ?? TOKEN_PEMILIK
+}
 
 interface BadanGalat {
   kode: string
@@ -67,8 +74,9 @@ export async function minta<T>(jalur: string, opsi: RequestInit = {}): Promise<T
   if (opsi.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  if (TOKEN_PEMILIK) {
-    headers.set('Authorization', `Bearer ${TOKEN_PEMILIK}`)
+  const token = tokenAktif()
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
   }
 
   let respons: Response

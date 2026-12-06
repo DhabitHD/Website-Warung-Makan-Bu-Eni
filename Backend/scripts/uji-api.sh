@@ -19,9 +19,11 @@ trap bersihkan EXIT
 # PG_NETWORK=host dipakai bila jaringan bridge Docker tidak tersedia. Dalam mode
 # host, PostgreSQL memakai port 5432 di mesin (pastikan tidak ada PostgreSQL lain).
 if [ "${PG_NETWORK:-bridge}" = "host" ]; then
+  # Mode host memakai port mesin; ubah lewat PG_HOST_PORT bila 5432 terpakai
+  # (mis. oleh database pengembangan).
+  PORT_DB="${PG_HOST_PORT:-5432}"
   docker run -d --name "$NAMA" --network host -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
-    postgres:16-alpine >/dev/null
-  PORT_DB=5432
+    postgres:16-alpine -p "$PORT_DB" >/dev/null
 else
   docker run -d --name "$NAMA" -e POSTGRES_PASSWORD=uji -e POSTGRES_DB=warung \
     -p "$PORT_DB:5432" postgres:16-alpine >/dev/null
@@ -41,6 +43,9 @@ fi
 export DATABASE_URL="postgres://postgres:uji@localhost:$PORT_DB/warung"
 export PEMILIK_TOKEN="$TOKEN"
 export CORS_ORIGIN="http://localhost:5173"
+export PEMILIK_USERNAME="pemilik-uji"
+export PEMILIK_PASSWORD_HASH="$(node -e "console.log(require('bcryptjs').hashSync('sandi-uji', 4))")"
+export JWT_RAHASIA="rahasia-uji-32-karakter-panjang-untuk-tanda-tangan"
 
 npx tsx scripts/migrasi.ts --seed
 node --import tsx --test test/api.test.ts test/unit.test.ts
