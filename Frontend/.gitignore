@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Variabel lingkungan lokal — jangan commit; contohnya di .env.example
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

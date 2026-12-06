@@ -15,8 +15,6 @@ export interface MenuItem {
   kategori: KategoriMenu
   /** Nama file foto, contoh: "tempegarit.jpg". */
   foto: string
-  /** Deskripsi singkat (opsional). Legasi — diganti `keteranganRasa` saat swap API. */
-  deskripsi?: string
   /** Keterangan rasa (kontrak v3, K8). Diisi setelah data UMKM tersedia. */
   keteranganRasa?: string
   /** Porsi (kontrak v3, K7), contoh: "1 potong". Menunggu data UMKM. */

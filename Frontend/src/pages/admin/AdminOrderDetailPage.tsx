@@ -12,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { BadgePesanan } from '@/features/checkout/components/admin/BadgePesanan'
-import { KeadaanPesanan } from '@/features/checkout/components/admin/KeadaanPesanan'
+import { KeadaanData } from '@/components/shared/KeadaanData'
 import {
   usePesanan,
   useUbahPembayaranPesanan,
@@ -68,7 +68,7 @@ export function AdminOrderDetailPage() {
   if (isLoading) {
     return (
       <div>
-        <KeadaanPesanan jenis="memuat" />
+        <KeadaanData jenis="memuat" pesanMuat="Memuat pesanan..." />
       </div>
     )
   }
@@ -92,7 +92,7 @@ export function AdminOrderDetailPage() {
 
     return (
       <div>
-        <KeadaanPesanan jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+        <KeadaanData jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
         <div className="mt-6 flex justify-center">
           <Link to="/admin/pesanan" className="btn-outline w-auto px-4">
             Kembali ke daftar pesanan

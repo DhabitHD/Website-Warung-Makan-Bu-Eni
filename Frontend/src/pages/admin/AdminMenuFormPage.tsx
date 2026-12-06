@@ -1,15 +1,17 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, Save } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { KeadaanData } from '@/components/shared/KeadaanData'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { useMenuStore } from '@/features/menu/store/menu-store'
-import { awalanIdMenu, buatIdMenu } from '@/features/menu/lib/id-menu'
-import type { KategoriMenu } from '@/types/menu'
+import { useMenu, useSimpanMenuBaru, useUbahMenu } from '@/features/menu/hooks/useMenu'
+import { GalatApi, pesanGalat } from '@/services/api'
+import type { KategoriMenu, MenuItem } from '@/types/menu'
 
 /** Validasi form menu — harga disimpan sebagai angka Rupiah bulat. */
 const menuSchema = z.object({
@@ -52,16 +54,59 @@ const KATEGORI: { value: KategoriMenu; label: string }[] = [
 
 /**
  * Form tambah / ubah menu (Fase 2 — MILIK LEAD).
- * Tanpa `:id` = tambah; dengan `:id` = edit (pra-isi dari store).
+ * Tanpa `:id` = tambah (POST /menu); dengan `:id` = edit (PATCH /menu/:id).
  */
 export function AdminMenuFormPage() {
   const { id } = useParams()
   const modeEdit = Boolean(id)
+  const { data: menuLama, isLoading, isError, error, refetch } = useMenu(id)
+
+  if (modeEdit && isLoading) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <KeadaanData jenis="memuat" pesanMuat="Memuat menu..." />
+      </div>
+    )
+  }
+
+  if (modeEdit && isError) {
+    if (error instanceof GalatApi && error.status === 404) {
+      return (
+        <div>
+          <EmptyState
+            judul="Menu tidak ditemukan"
+            deskripsi="Menu yang ingin diedit mungkin sudah dihapus."
+          />
+          <div className="mt-6 flex justify-center">
+            <Link to="/admin/menu" className="btn-outline w-auto px-4">
+              Kembali ke Kelola Menu
+            </Link>
+          </div>
+        </div>
+      )
+    }
+
+    return (
+      <div className="mx-auto max-w-2xl">
+        <KeadaanData jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+        <div className="mt-6 flex justify-center">
+          <Link to="/admin/menu" className="btn-outline w-auto px-4">
+            Kembali ke Kelola Menu
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return <FormMenu key={menuLama?.id ?? 'baru'} menuLama={menuLama} />
+}
+
+function FormMenu({ menuLama }: { menuLama?: MenuItem }) {
+  const modeEdit = Boolean(menuLama)
   const navigate = useNavigate()
-  const items = useMenuStore((state) => state.items)
-  const simpan = useMenuStore((state) => state.simpan)
-  const hapus = useMenuStore((state) => state.hapus)
-  const menuLama = modeEdit ? items.find((item) => item.id === id) : undefined
+  const simpanBaru = useSimpanMenuBaru()
+  const ubah = useUbahMenu()
+  const [galatServer, setGalatServer] = useState<string | null>(null)
 
   const {
     register,
@@ -90,45 +135,41 @@ export function AdminMenuFormPage() {
         },
   })
 
-  // Mode edit tapi menu tidak ada (sudah dihapus / id salah).
-  if (modeEdit && !menuLama) {
-    return (
-      <div>
-        <EmptyState
-          judul="Menu tidak ditemukan"
-          deskripsi="Menu yang ingin diedit mungkin sudah dihapus."
-        />
-        <div className="mt-6 flex justify-center">
-          <Link to="/admin/menu" className="btn-outline w-auto px-4">
-            Kembali ke Kelola Menu
-          </Link>
-        </div>
-      </div>
-    )
-  }
+  const onSubmit = async (values: MenuParsedValues) => {
+    setGalatServer(null)
 
-  const onSubmit = (values: MenuParsedValues) => {
-    const idBaru =
-      menuLama && menuLama.id.startsWith(awalanIdMenu(values.kategori))
-        ? menuLama.id
-        : buatIdMenu(values.kategori, items)
+    const porsi = values.porsi === '' ? null : values.porsi
+    const keteranganRasa = values.keteranganRasa === '' ? null : values.keteranganRasa
 
-    if (menuLama && idBaru !== menuLama.id) {
-      hapus(menuLama.id)
+    try {
+      if (menuLama) {
+        await ubah.mutateAsync({
+          id: menuLama.id,
+          payload: {
+            nama: values.nama,
+            harga: values.harga,
+            foto: values.foto,
+            porsi,
+            keteranganRasa,
+            tersedia: values.tersedia,
+          },
+        })
+      } else {
+        await simpanBaru.mutateAsync({
+          nama: values.nama,
+          kategori: values.kategori,
+          harga: values.harga,
+          foto: values.foto,
+          porsi,
+          keteranganRasa,
+          tersedia: values.tersedia,
+        })
+      }
+
+      navigate('/admin/menu')
+    } catch (galat) {
+      setGalatServer(pesanGalat(galat))
     }
-
-    simpan({
-      id: idBaru,
-      nama: values.nama,
-      kategori: values.kategori,
-      harga: values.harga,
-      foto: values.foto,
-      porsi: values.porsi.trim() === '' ? undefined : values.porsi.trim(),
-      keteranganRasa:
-        values.keteranganRasa.trim() === '' ? undefined : values.keteranganRasa.trim(),
-      tersedia: values.tersedia,
-    })
-    navigate('/admin/menu')
   }
 
   const galatUmum = (Object.keys(errors) as (keyof MenuFormValues)[]).length > 0
@@ -163,6 +204,15 @@ export function AdminMenuFormPage() {
             className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
           >
             Ada isian yang belum benar — periksa merah di bawah.
+          </p>
+        )}
+
+        {galatServer && (
+          <p
+            role="alert"
+            className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {galatServer}
           </p>
         )}
 
@@ -270,10 +320,7 @@ export function AdminMenuFormPage() {
         </div>
 
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Link
-            to="/admin/menu"
-            className="btn-outline w-full px-5 sm:w-auto"
-          >
+          <Link to="/admin/menu" className="btn-outline w-full px-5 sm:w-auto">
             Batal
           </Link>
           <button type="submit" disabled={isSubmitting} className="btn-accent w-full sm:w-auto">

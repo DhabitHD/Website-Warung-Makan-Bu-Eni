@@ -46,8 +46,8 @@ src/
 | Store | `use` + `Cart` + `Store` | `useCartStore` |
 | Fungsi utilitas | camelCase, kata kerja | `formatRupiah`, `hitungTotalHarga` |
 | Tipe & interface | PascalCase | `MenuItem`, `CartItem` |
-| Konstanta | SCREAMING_SNAKE | `MOCK_MENU`, `FILTERS` |
-| Berkas fitur | kebab-case | `cart-store.ts`, `menu.mock.ts` |
+| Konstanta | SCREAMING_SNAKE | `STATUS_VALID`, `FILTERS` |
+| Berkas fitur | kebab-case | `cart-store.ts`, `menu.service.ts` |
 | Variabel CSS/klas | ikuti Tailwind | `bg-brand`, `text-ink` |
 
 ---
@@ -151,16 +151,18 @@ const kosongkan = useCartStore((s) => s.kosongkan)
 
 Selector total sudah tersedia: `hitungTotalJumlah(items)`, `hitungTotalHarga(items)`.
 
-**Store menu (Fase 2)** — `src/features/menu/store/menu-store.ts`, sumber data tunggal
-halaman pelanggan & admin:
+**Data menu (Tahap 4)** — `src/features/menu/services/menu.service.ts` + hook
+`src/features/menu/hooks/useMenu.ts`, sumber data tunggal halaman pelanggan & admin:
 
 ```ts
-const items = useMenuStore((s) => s.items)
-const simpan = useMenuStore((s) => s.simpan)          // tambah/ubah (berdasar id)
-const hapus = useMenuStore((s) => s.hapus)            // hapus berdasar id
-const toggleKetersediaan = useMenuStore((s) => s.toggleKetersediaan)
-apakahTersedia(menu)                                  // helper: false = habis
+const { data, isLoading, isError, refetch } = useDaftarMenu() // GET /menu
+const { mutate: simpan } = useSimpanMenuBaru()                // POST /menu
+const { mutate: ubah } = useUbahMenu()                        // PATCH /menu/:id
+const { mutate: hapus } = useHapusMenu()                      // DELETE /menu/:id
+apakahTersedia(menu)                                          // helper: false = habis
 ```
+
+Filter pencarian/kategori masih di klien (`useMenuFilter`). Jangan fetch langsung di komponen.
 
 **Sesi admin (Fase 2)** — `src/features/auth/store/auth-store.ts` (persist localStorage):
 

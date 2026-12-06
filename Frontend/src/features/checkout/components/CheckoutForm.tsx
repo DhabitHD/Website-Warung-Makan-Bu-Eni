@@ -31,7 +31,7 @@ function PesanError({ id, pesan }: { id: string; pesan?: string }) {
   )
 }
 
-/** Form data pemesan + pengiriman pesanan (mock sampai API Tahap 4 siap). */
+/** Form data pemesan + pengiriman pesanan ke `POST /api/v1/pesanan`. */
 export function CheckoutForm({ items, nomorMejaAwal }: CheckoutFormProps) {
   const navigate = useNavigate()
   const kosongkan = useCartStore((state) => state.kosongkan)
