@@ -43,6 +43,9 @@ fi
 export DATABASE_URL="postgres://postgres:uji@localhost:$PORT_DB/warung"
 export PEMILIK_TOKEN="$TOKEN"
 export CORS_ORIGIN="http://localhost:5173"
+export PEMILIK_USERNAME="pemilik-uji"
+export PEMILIK_PASSWORD_HASH="$(node -e "console.log(require('bcryptjs').hashSync('sandi-uji', 4))")"
+export JWT_RAHASIA="rahasia-uji-32-karakter-panjang-untuk-tanda-tangan"
 
 npx tsx scripts/migrasi.ts --seed
 node --import tsx --test test/api.test.ts test/unit.test.ts

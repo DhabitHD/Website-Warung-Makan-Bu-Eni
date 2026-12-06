@@ -674,3 +674,38 @@ test('rekomendasi (simulasi K9 turun): AI lambat melewati batas waktu → AI_TID
     await server.tutup()
   }
 })
+
+// ===== POST /auth/login =====
+
+test('login: kredensial sah → 200 token JWT yang dipakai endpoint pemilik', async () => {
+  const r = await panggil('POST', '/auth/login', {
+    body: { username: 'pemilik-uji', password: 'sandi-uji' },
+  })
+  assert.equal(r.status, 200)
+  assert.ok(r.json.data.token.length > 20)
+  assert.match(r.json.data.kedaluwarsaPada, /^\d{4}-\d{2}-\d{2}T/)
+  assert.equal(r.json.data.admin.username, 'pemilik-uji')
+
+  const daftar = await panggil('GET', '/pesanan', { token: r.json.data.token })
+  assert.equal(daftar.status, 200)
+})
+
+test('login: password salah dan username tidak dikenal → 401', async () => {
+  const sandiSalah = await panggil('POST', '/auth/login', {
+    body: { username: 'pemilik-uji', password: 'bukan-sandi' },
+  })
+  assert.equal(sandiSalah.status, 401)
+  assert.equal(sandiSalah.json.galat.kode, 'TANPA_HAK')
+
+  const userSalah = await panggil('POST', '/auth/login', {
+    body: { username: 'tidak-ada', password: 'sandi-uji' },
+  })
+  assert.equal(userSalah.status, 401)
+})
+
+test('login: body kosong → 400 dengan rincian', async () => {
+  const r = await panggil('POST', '/auth/login', { body: {} })
+  assert.equal(r.status, 400)
+  const fields = r.json.galat.rincian.map((x: { field: string }) => x.field)
+  assert.ok(fields.includes('username') && fields.includes('password'))
+})
