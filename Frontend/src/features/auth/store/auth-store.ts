@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { SesiAdmin } from '../services/auth.service'
+/** Sesi admin: username, nama tampilan, dan token JWT dari login. */
+export interface SesiAdmin {
+  username: string
+  nama: string
+  /** JWT dari POST /api/v1/auth/login — dipakai endpoint pemilik. */
+  token?: string
+}
 
 export interface AuthState {
   /** Null bila belum login. */
@@ -12,9 +18,9 @@ export interface AuthState {
 }
 
 /**
- * Sesi admin (Fase 2 — MILIK LEAD).
- * Disimpan di localStorage agar tetap login saat refresh;
- * auth asli (token API) menyusul pada Tahap 4.
+ * Sesi admin (MILIK LEAD).
+ * Disimpan di localStorage agar tetap login saat refresh.
+ * `token` = JWT dari POST /api/v1/auth/login (K1-Lanjutan).
  */
 export const useAuthStore = create<AuthState>()(
   persist(
