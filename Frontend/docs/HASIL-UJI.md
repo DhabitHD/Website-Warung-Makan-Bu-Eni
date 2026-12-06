@@ -11,7 +11,7 @@ Diperbarui: **6 Desember 2026**.
 | Backend | Express 5.3.0 · `tsx` · Node.js 22.23.1 |
 | Database | PostgreSQL 16 (`postgres:16-alpine`, Docker) |
 | Data | Katalog 18 menu (`npm run db:migrasi -- --katalog`) |
-| Metode | Panggilan API (`curl`), unit/API test backend, `lint`/`tsc`/`build` frontend, serta uji tampilan dan alur lewat Chrome headless (emulasi 360/414/1280 px) |
+| Metode | Panggilan API (`curl`), unit/API test backend, `lint`/`tsc`/`build` frontend, serta uji tampilan dan alur lewat Chrome headless (emulasi 320/360/414/1280 px) |
 
 Pengujian di perangkat fisik belum dilakukan.
 
@@ -109,12 +109,25 @@ tidak memengaruhi halaman.
 | Rekomendasi dengan anggaran Rp1 | ✅ pesan “Anggaran Anda terlalu kecil untuk satu porsi…” + tautan katalog; **keranjang tetap berisi** sehingga pembeli bisa lanjut manual |
 | Kirim checkout dengan nama kosong | ✅ tetap di `/checkout`, muncul pesan “Nama minimal 2 karakter.”, pesanan tidak terkirim |
 
+## 7. Setelah merge `origin/develop` (6 Des 2026)
+
+`origin/develop` (`aefa6af`) digabungkan ke branch integrasi: perbaikan 320 px, foto asli, `porsi`/`keteranganRasa`, `menuId` null-safe, kategori terkunci, serta `POST /auth/login` dan `POST /rekomendasi`.
+
+| # | Pemeriksaan | Hasil |
+|---|---|---|
+| 1 | Login lewat UI `/admin/login` | ✅ masuk ke `/admin`; sesi `warung.sesiAdmin` berisi JWT |
+| 2 | `GET /pesanan` dengan JWT sesi | ✅ data tampil; tanpa token `401` |
+| 3 | `/menu?table=A01` | ✅ 18 menu; 18 foto `/foto-menu/*.jpg` tersedia (pemuatan `lazy`); `porsi` & `keteranganRasa` tampil |
+| 4 | Form ubah menu `/admin/menu/L05/edit` | ✅ kategori terkunci; `porsi`, `keteranganRasa`, `foto` terisi dari API |
+| 5 | Tampilan 320/360/414/1280 px | ✅ `scrollWidth` = `innerWidth` di menu, keranjang, checkout, order-success, dasbor, pesanan, kelola menu |
+| 6 | Alur beli lewat UI setelah merge | ✅ keranjang → checkout → `/order-success` |
+| 7 | Backend `npm run uji:api` | ✅ 49/49 lulus |
+
 ## Yang belum diuji
 
 | Item | Alasan |
 |---|---|
-| Kasus AI gagal karena layanan mati/timeout | `POST /api/v1/rekomendasi` belum tersedia; alur gagal-anggaran sudah diuji di UI |
-| Login asli | `POST /api/v1/auth/login` belum tersedia; masih login demo |
+| Kasus AI gagal karena layanan mati/timeout | `POST /api/v1/rekomendasi` sudah ada di backend, tetapi layar rekomendasi frontend masih memakai simulasi |
 | Pindai QR dari ponsel fisik | QR contoh memakai `http://localhost:5173` (hanya dari komputer yang sama) |
 
 ## Cara mengulang pengujian

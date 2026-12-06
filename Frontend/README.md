@@ -72,16 +72,16 @@ src/
 | 1 | Project setup | ✅ |
 | 2 | Design system & fondasi | ✅ |
 | 3 | Fitur halaman menu | ✅ |
-| 4 | Integrasi API | 🔶 menu & pesanan sudah; auth dan rekomendasi menyusul |
+| 4 | Integrasi API | 🔶 menu, pesanan, dan login sudah; rekomendasi menyusul |
 | 5 | Testing & deployment | 🔶 uji API & tampilan tercatat di [`docs/HASIL-UJI.md`](docs/HASIL-UJI.md); deploy menyusul |
 
 ### Fase 2 — Admin Dashboard
 
 | Bagian | Isi | Status |
 |---|---|---|
-| Dhabit (Lead) | Login admin (mock), layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
+| Dhabit (Lead) | Login admin (JWT), layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
 | Arya | Dashboard pesanan, detail & status pesanan, riwayat, ringkasan transaksi | ✅ |
 
-Buka `http://localhost:5173/admin/login` — masuk dengan kredensial demo dari `.env` lokal (`VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD`; nilainya dibagikan lewat kanal tim).
+Buka `http://localhost:5173/admin/login` — login memakai `POST /api/v1/auth/login` (JWT). Kredensial diatur di `Backend/.env` (`PEMILIK_USERNAME`, `PEMILIK_PASSWORD_HASH`, `JWT_RAHASIA`). Bila backend tidak berjalan dan `VITE_DEMO_USERNAME`/`VITE_DEMO_PASSWORD` diisi, login demo lokal tetap tersedia sebagai cadangan.
 
-> **Data menu & pesanan** sekarang berasal dari API `/api/v1/` (butuh `VITE_API_URL` dan `VITE_PEMILIK_TOKEN` di `.env`; backend harus berjalan). **Login admin** masih mock — auth asli menyusul bersama backend.
+> **Data menu & pesanan** berasal dari API `/api/v1/` (butuh `VITE_API_URL` di `.env`; backend harus berjalan). Token admin diambil dari sesi JWT hasil login. `VITE_PEMILIK_TOKEN` hanya cadangan demo lokal dan harus dikosongkan saat deployment publik.
