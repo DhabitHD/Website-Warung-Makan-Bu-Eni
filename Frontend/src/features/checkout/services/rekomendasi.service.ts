@@ -35,8 +35,8 @@ function gagal(kode: KodeAlasanRekomendasi, alasan: string): TanggapanRekomendas
 /**
  * Simulasi `POST /api/v1/rekomendasi` sebelum endpoint AI tersedia.
  * Kombinasi disusun dari menu yang masih tersedia dan harga dihitung ulang dari
- * katalog. Ganti isi fungsi ini dengan pemanggilan API pada Tahap 4 tanpa
- * mengubah tanda tangan pemanggilnya.
+ * katalog. Ganti isi fungsi ini dengan pemanggilan API setelah
+ * `POST /api/v1/rekomendasi` tersedia, tanpa mengubah tanda tangan pemanggilnya.
  */
 export async function mintaRekomendasi(
   payload: RekomendasiPayload,

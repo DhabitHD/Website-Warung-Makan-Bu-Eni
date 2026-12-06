@@ -1,5 +1,5 @@
 /**
- * Data admin demo — Tahap 4 mengganti fungsi ini dengan POST /auth/login.
+ * Data admin demo — ganti fungsi ini dengan POST /auth/login setelah endpoint tersedia.
  * Kata sandi demo TIDAK disimpan di repositori (AGENTS.md §2.4): diambil dari
  * env lokal `.env` (`VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD`), dibagikan
  * ke pemilik warung lewat kanal tim, bukan lewat kode.
@@ -17,8 +17,8 @@ const JEDA_LOGIN_MS = 400
 
 /**
  * Simulasi login pemilik warung.
- * Ganti dengan pemanggilan API sungguhan pada Tahap 4 tanpa mengubah
- * pemanggilnya (AdminLoginPage).
+ * Ganti dengan pemanggilan API sungguhan setelah POST /auth/login tersedia,
+ * tanpa mengubah pemanggilnya (AdminLoginPage).
  */
 export async function loginAdmin(username: string, password: string): Promise<SesiAdmin> {
   await new Promise((resolve) => setTimeout(resolve, JEDA_LOGIN_MS))
