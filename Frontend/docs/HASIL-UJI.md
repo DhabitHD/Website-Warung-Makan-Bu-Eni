@@ -102,12 +102,18 @@ tidak memengaruhi halaman.
 | 6 | **Selesaikan pesanan** | ✅ status `selesai`, tidak bisa diubah lagi |
 | 7 | `GET /rekap` | ✅ pemasukan Rp27.500 (BE-0001 Rp24.000 + BE-0005 Rp3.500), 2 pesanan dibayar |
 
+### Validasi klien & kegagalan rekomendasi
+
+| Kasus | Hasil |
+|---|---|
+| Rekomendasi dengan anggaran Rp1 | ✅ pesan “Anggaran Anda terlalu kecil untuk satu porsi…” + tautan katalog; **keranjang tetap berisi** sehingga pembeli bisa lanjut manual |
+| Kirim checkout dengan nama kosong | ✅ tetap di `/checkout`, muncul pesan “Nama minimal 2 karakter.”, pesanan tidak terkirim |
+
 ## Yang belum diuji
 
 | Item | Alasan |
 |---|---|
-| Masukan salah lewat UI (pesan Zod di form) | Aturan server sudah diuji; pesan form belum diuji klik-per-klik |
-| Kasus AI gagal (pembeli tetap bisa pesan manual) | `POST /api/v1/rekomendasi` belum tersedia |
+| Kasus AI gagal karena layanan mati/timeout | `POST /api/v1/rekomendasi` belum tersedia; alur gagal-anggaran sudah diuji di UI |
 | Login asli | `POST /api/v1/auth/login` belum tersedia; masih login demo |
 | Pindai QR dari ponsel fisik | QR contoh memakai `http://localhost:5173` (hanya dari komputer yang sama) |
 
