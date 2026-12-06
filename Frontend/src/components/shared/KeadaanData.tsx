@@ -1,17 +1,24 @@
 import { AlertCircle, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-interface KeadaanPesananProps {
+interface KeadaanDataProps {
   jenis: 'memuat' | 'galat'
+  /** Teks saat memuat, contoh: "Memuat pesanan...". */
+  pesanMuat?: string
   pesan?: string
   onCobaLagi?: () => void
 }
 
 /**
- * Keadaan muat/galat untuk halaman pesanan admin.
+ * Keadaan muat/galat untuk data dari API.
  * Dipakai agar halaman tidak menampilkan statistik nol saat data belum siap.
  */
-export function KeadaanPesanan({ jenis, pesan, onCobaLagi }: KeadaanPesananProps) {
+export function KeadaanData({
+  jenis,
+  pesanMuat = 'Memuat data...',
+  pesan,
+  onCobaLagi,
+}: KeadaanDataProps) {
   if (jenis === 'memuat') {
     return (
       <div
@@ -19,7 +26,7 @@ export function KeadaanPesanan({ jenis, pesan, onCobaLagi }: KeadaanPesananProps
         className="flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-4 text-sm text-muted-foreground"
       >
         <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-        Memuat pesanan...
+        {pesanMuat}
       </div>
     )
   }
@@ -31,7 +38,7 @@ export function KeadaanPesanan({ jenis, pesan, onCobaLagi }: KeadaanPesananProps
     >
       <span className="flex items-start gap-2">
         <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        {pesan ?? 'Gagal memuat pesanan.'}
+        {pesan ?? 'Gagal memuat data.'}
       </span>
       {onCobaLagi && (
         <Button type="button" variant="outline" size="sm" onClick={onCobaLagi}>

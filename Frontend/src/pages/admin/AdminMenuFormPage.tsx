@@ -1,15 +1,17 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, Save } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { KeadaanData } from '@/components/shared/KeadaanData'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { useMenuStore } from '@/features/menu/store/menu-store'
-import { awalanIdMenu, buatIdMenu } from '@/features/menu/lib/id-menu'
-import type { KategoriMenu } from '@/types/menu'
+import { useMenu, useSimpanMenuBaru, useUbahMenu } from '@/features/menu/hooks/useMenu'
+import { GalatApi, pesanGalat } from '@/services/api'
+import type { KategoriMenu, MenuItem } from '@/types/menu'
 
 /** Validasi form menu — harga disimpan sebagai angka Rupiah bulat. */
 const menuSchema = z.object({
@@ -30,10 +32,8 @@ const menuSchema = z.object({
     .trim()
     .min(1, 'Nama file foto wajib diisi.')
     .max(80, 'Nama file terlalu panjang.'),
-  deskripsi: z
-    .string()
-    .trim()
-    .max(200, 'Deskripsi maksimal 200 karakter.'),
+  porsi: z.string().trim().max(40, 'Porsi maksimal 40 karakter.'),
+  keteranganRasa: z.string().trim().max(200, 'Keterangan rasa maksimal 200 karakter.'),
   tersedia: z.boolean(),
 })
 
@@ -48,16 +48,59 @@ const KATEGORI: { value: KategoriMenu; label: string }[] = [
 
 /**
  * Form tambah / ubah menu (Fase 2 — MILIK LEAD).
- * Tanpa `:id` = tambah; dengan `:id` = edit (pra-isi dari store).
+ * Tanpa `:id` = tambah (POST /menu); dengan `:id` = edit (PATCH /menu/:id).
  */
 export function AdminMenuFormPage() {
   const { id } = useParams()
   const modeEdit = Boolean(id)
+  const { data: menuLama, isLoading, isError, error, refetch } = useMenu(id)
+
+  if (modeEdit && isLoading) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <KeadaanData jenis="memuat" pesanMuat="Memuat menu..." />
+      </div>
+    )
+  }
+
+  if (modeEdit && isError) {
+    if (error instanceof GalatApi && error.status === 404) {
+      return (
+        <div>
+          <EmptyState
+            judul="Menu tidak ditemukan"
+            deskripsi="Menu yang ingin diedit mungkin sudah dihapus."
+          />
+          <div className="mt-6 flex justify-center">
+            <Link to="/admin/menu" className="btn-outline w-auto px-4">
+              Kembali ke Kelola Menu
+            </Link>
+          </div>
+        </div>
+      )
+    }
+
+    return (
+      <div className="mx-auto max-w-2xl">
+        <KeadaanData jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+        <div className="mt-6 flex justify-center">
+          <Link to="/admin/menu" className="btn-outline w-auto px-4">
+            Kembali ke Kelola Menu
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return <FormMenu key={menuLama?.id ?? 'baru'} menuLama={menuLama} />
+}
+
+function FormMenu({ menuLama }: { menuLama?: MenuItem }) {
+  const modeEdit = Boolean(menuLama)
   const navigate = useNavigate()
-  const items = useMenuStore((state) => state.items)
-  const simpan = useMenuStore((state) => state.simpan)
-  const hapus = useMenuStore((state) => state.hapus)
-  const menuLama = modeEdit ? items.find((item) => item.id === id) : undefined
+  const simpanBaru = useSimpanMenuBaru()
+  const ubah = useUbahMenu()
+  const [galatServer, setGalatServer] = useState<string | null>(null)
 
   const {
     register,
@@ -71,7 +114,8 @@ export function AdminMenuFormPage() {
           kategori: menuLama.kategori,
           harga: String(menuLama.harga),
           foto: menuLama.foto,
-          deskripsi: menuLama.deskripsi ?? '',
+          porsi: menuLama.porsi ?? '',
+          keteranganRasa: menuLama.keteranganRasa ?? '',
           tersedia: menuLama.tersedia !== false,
         }
       : {
@@ -79,48 +123,47 @@ export function AdminMenuFormPage() {
           kategori: 'lauk',
           harga: '',
           foto: '',
-          deskripsi: '',
+          porsi: '',
+          keteranganRasa: '',
           tersedia: true,
         },
   })
 
-  // Mode edit tapi menu tidak ada (sudah dihapus / id salah).
-  if (modeEdit && !menuLama) {
-    return (
-      <div>
-        <EmptyState
-          judul="Menu tidak ditemukan"
-          deskripsi="Menu yang ingin diedit mungkin sudah dihapus."
-        />
-        <div className="mt-6 flex justify-center">
-          <Link to="/admin/menu" className="btn-outline w-auto px-4">
-            Kembali ke Kelola Menu
-          </Link>
-        </div>
-      </div>
-    )
-  }
+  const onSubmit = async (values: MenuParsedValues) => {
+    setGalatServer(null)
 
-  const onSubmit = (values: MenuParsedValues) => {
-    const idBaru =
-      menuLama && menuLama.id.startsWith(awalanIdMenu(values.kategori))
-        ? menuLama.id
-        : buatIdMenu(values.kategori, items)
+    const porsi = values.porsi === '' ? null : values.porsi
+    const keteranganRasa = values.keteranganRasa === '' ? null : values.keteranganRasa
 
-    if (menuLama && idBaru !== menuLama.id) {
-      hapus(menuLama.id)
+    try {
+      if (menuLama) {
+        await ubah.mutateAsync({
+          id: menuLama.id,
+          payload: {
+            nama: values.nama,
+            harga: values.harga,
+            foto: values.foto,
+            porsi,
+            keteranganRasa,
+            tersedia: values.tersedia,
+          },
+        })
+      } else {
+        await simpanBaru.mutateAsync({
+          nama: values.nama,
+          kategori: values.kategori,
+          harga: values.harga,
+          foto: values.foto,
+          porsi,
+          keteranganRasa,
+          tersedia: values.tersedia,
+        })
+      }
+
+      navigate('/admin/menu')
+    } catch (galat) {
+      setGalatServer(pesanGalat(galat))
     }
-
-    simpan({
-      id: idBaru,
-      nama: values.nama,
-      kategori: values.kategori,
-      harga: values.harga,
-      foto: values.foto,
-      deskripsi: values.deskripsi.trim() === '' ? undefined : values.deskripsi,
-      tersedia: values.tersedia,
-    })
-    navigate('/admin/menu')
   }
 
   const galatUmum = (Object.keys(errors) as (keyof MenuFormValues)[]).length > 0
@@ -140,7 +183,7 @@ export function AdminMenuFormPage() {
       </h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {modeEdit
-          ? 'Perbarui nama, harga, kategori, atau ketersediaan menu.'
+          ? 'Perbarui nama, harga, atau ketersediaan menu.'
           : 'Lengkapi data menu baru untuk tampil di halaman pelanggan.'}
       </p>
 
@@ -155,6 +198,15 @@ export function AdminMenuFormPage() {
             className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
           >
             Ada isian yang belum benar — periksa merah di bawah.
+          </p>
+        )}
+
+        {galatServer && (
+          <p
+            role="alert"
+            className="mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
+            {galatServer}
           </p>
         )}
 
@@ -175,7 +227,8 @@ export function AdminMenuFormPage() {
               <Label htmlFor="kategori">Kategori</Label>
               <select
                 id="kategori"
-                className="flex h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none"
+                disabled={modeEdit}
+                className="flex h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 {...register('kategori')}
               >
                 {KATEGORI.map((kat) => (
@@ -186,6 +239,11 @@ export function AdminMenuFormPage() {
               </select>
               {errors.kategori && (
                 <p className="text-xs text-destructive">{errors.kategori.message}</p>
+              )}
+              {modeEdit && (
+                <p className="text-xs text-muted-foreground">
+                  Kategori tidak bisa diubah setelah menu dibuat.
+                </p>
               )}
             </div>
 
@@ -202,30 +260,43 @@ export function AdminMenuFormPage() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="foto">Nama file foto</Label>
-            <Input
-              id="foto"
-              placeholder="contoh: tempegarit.jpg"
-              aria-invalid={Boolean(errors.foto)}
-              {...register('foto')}
-            />
-            {errors.foto && <p className="text-xs text-destructive">{errors.foto.message}</p>}
-            <p className="text-xs text-muted-foreground">
-              Gambar asli menyusul bersama penyimpanan file (Tahap 4).
-            </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="foto">Nama file foto</Label>
+              <Input
+                id="foto"
+                placeholder="contoh: tempegarit.jpg"
+                aria-invalid={Boolean(errors.foto)}
+                {...register('foto')}
+              />
+              {errors.foto && <p className="text-xs text-destructive">{errors.foto.message}</p>}
+              <p className="text-xs text-muted-foreground">
+                Gambar asli menyusul bersama penyimpanan file (Tahap 4).
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="porsi">Porsi (opsional)</Label>
+              <Input
+                id="porsi"
+                placeholder="contoh: 1 potong"
+                aria-invalid={Boolean(errors.porsi)}
+                {...register('porsi')}
+              />
+              {errors.porsi && <p className="text-xs text-destructive">{errors.porsi.message}</p>}
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="deskripsi">Deskripsi (opsional)</Label>
+            <Label htmlFor="keteranganRasa">Keterangan rasa (opsional)</Label>
             <Textarea
-              id="deskripsi"
+              id="keteranganRasa"
               placeholder="contoh: Tempe digarit bumbu ungkep, digoreng kering."
-              aria-invalid={Boolean(errors.deskripsi)}
-              {...register('deskripsi')}
+              aria-invalid={Boolean(errors.keteranganRasa)}
+              {...register('keteranganRasa')}
             />
-            {errors.deskripsi && (
-              <p className="text-xs text-destructive">{errors.deskripsi.message}</p>
+            {errors.keteranganRasa && (
+              <p className="text-xs text-destructive">{errors.keteranganRasa.message}</p>
             )}
           </div>
 
@@ -245,10 +316,7 @@ export function AdminMenuFormPage() {
         </div>
 
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Link
-            to="/admin/menu"
-            className="btn-outline w-full px-5 sm:w-auto"
-          >
+          <Link to="/admin/menu" className="btn-outline w-full px-5 sm:w-auto">
             Batal
           </Link>
           <button type="submit" disabled={isSubmitting} className="btn-accent w-full sm:w-auto">

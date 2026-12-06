@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMenuStore } from '../store/menu-store'
+import { useDaftarMenu } from './useMenu'
 import type { FilterKategori, MenuItem } from '@/types/menu'
 
 const LABEL_KATEGORI: Record<FilterKategori, string> = {
@@ -18,16 +18,23 @@ export interface GroupedMenu {
   kategori: FilterKategori
   setKategori: (value: FilterKategori) => void
   totalSemua: number
+  /** Seluruh menu (tanpa filter), untuk statistik dan keadaan muat. */
+  items: MenuItem[]
+  isLoading: boolean
+  isError: boolean
+  error: unknown
+  refetch: () => void
 }
 
 /**
  * State & logika filter menu: pencarian (nama) + filter kategori.
- * Sumber data: `useMenuStore` (mock); Tahap 4 menggantinya dengan API.
+ * Sumber data: `GET /api/v1/menu` lewat `useDaftarMenu`.
  */
 export function useMenuFilter(): GroupedMenu {
   const [pencarian, setPencarian] = useState('')
   const [kategori, setKategori] = useState<FilterKategori>('semua')
-  const items = useMenuStore((state) => state.items)
+  const { data, isLoading, isError, error, refetch } = useDaftarMenu()
+  const items = useMemo(() => data ?? [], [data])
 
   const hasil = useMemo(() => {
     const kata = pencarian.trim().toLowerCase()
@@ -59,5 +66,10 @@ export function useMenuFilter(): GroupedMenu {
     kategori,
     setKategori,
     totalSemua: items.length,
+    items,
+    isLoading,
+    isError,
+    error,
+    refetch,
   }
 }

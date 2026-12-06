@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useCartStore } from '@/features/cart/store/cart-store'
-import { useMenuStore } from '@/features/menu/store/menu-store'
+import { useDaftarMenu } from '@/features/menu/hooks/useMenu'
 import { formatRupiah, formatRupiahFull } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 import { labelSuasanaHati, pesanKodeAlasan, SUASANA_HATI } from '../lib/rekomendasi'
@@ -37,7 +37,8 @@ interface RekomendasiFormProps {
  * Hasilnya bisa langsung ditambahkan ke keranjang lalu diubah jumlahnya sebelum checkout.
  */
 export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
-  const menu = useMenuStore((state) => state.items)
+  const { data: menuData, isLoading: menuLoading } = useDaftarMenu()
+  const menu = menuData ?? []
   const tambah = useCartStore((state) => state.tambah)
   const [ditambahkan, setDitambahkan] = useState<string[]>([])
 
@@ -52,12 +53,15 @@ export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
 
   const mutasi = useMutation({
     mutationFn: (values: RekomendasiFormValues) =>
-      mintaRekomendasi({
-        nomorMeja: nomorMeja || undefined,
-        suasanaHati: values.suasanaHati,
-        tingkatPedas: values.tingkatPedas as 0 | 1 | 2,
-        anggaran: values.anggaran,
-      }),
+      mintaRekomendasi(
+        {
+          nomorMeja: nomorMeja || undefined,
+          suasanaHati: values.suasanaHati,
+          tingkatPedas: values.tingkatPedas as 0 | 1 | 2,
+          anggaran: values.anggaran,
+        },
+        menu,
+      ),
     onSuccess: () => setDitambahkan([]),
   })
 
@@ -153,7 +157,7 @@ export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
         </div>
 
         <div className="sm:col-span-3">
-          <Button type="submit" variant="default" disabled={mutasi.isPending}>
+          <Button type="submit" variant="default" disabled={mutasi.isPending || menuLoading}>
             {mutasi.isPending ? (
               <>
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />

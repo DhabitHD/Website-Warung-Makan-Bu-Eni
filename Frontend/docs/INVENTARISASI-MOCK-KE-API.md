@@ -18,8 +18,8 @@ Sumber kontrak: `Backend/docs/KONTRAK-API.md` versi 3 (cabang `feature/backend-s
 
 | No | Fungsi / data sekarang | Lokasi | Pengganti API | Status |
 |---|---|---|---|---|
-| 1 | `MOCK_MENU` → `useMenuStore` | `features/menu/store/menu-store.ts`, `services/menu.mock.ts` | `GET /api/v1/menu` (publik), `GET /menu/:id` | ⏳ belum (perlu koordinasi Lead) |
-| 2 | Cari/filter menu di klien | `components/shared/SearchInput`, `CategoryChip` | `GET /menu?q=&kategori=` | ⏳ belum |
+| 1 | `MOCK_MENU` → `useMenuStore` | `features/menu/store/menu-store.ts`, `services/menu.mock.ts` | `GET /api/v1/menu` (publik), `GET /menu/:id` | ✅ selesai (TanStack Query) |
+| 2 | Cari/filter menu di klien | `components/shared/SearchInput`, `CategoryChip` | `GET /menu?q=&kategori=` | 🟡 masih di klien; datanya dari `GET /menu` |
 | 3 | `kirimPesanan(payload)` | `features/checkout/services/order.service.ts` | `POST /api/v1/pesanan` | ✅ selesai |
 | 4 | `ubahStatusPesanan(id, status)` | sama | `PATCH /api/v1/pesanan/:id/status` | ✅ selesai |
 | 5 | `ubahPembayaranPesanan(id, bayar)` | sama | `PATCH /api/v1/pesanan/:id/pembayaran` | ✅ selesai |
@@ -67,7 +67,7 @@ Kode yang perlu ditangani UI: `MASUKAN_TIDAK_SAH`, `MENU_HABIS`, `HARGA_BERUBAH`
 1. ✅ Pasang API client (base URL dari env, bukan hardcode) + pembacaan `galat` (`src/services/api.ts`).
 2. ✅ Swap `kirimPesanan`, `ubahStatusPesanan`, `ubahPembayaranPesanan` — tanda tangan tetap.
 3. ✅ Swap `useDaftarPesanan` / `usePesanan` ke `GET /pesanan` + TanStack Query, hapus store persist.
-4. ⏳ Swap katalog menu ke `GET /menu` (butuh keputusan field `porsi`/`keteranganRasa`).
+4. ✅ Swap katalog menu ke `GET /menu` + CRUD pemilik (`POST/PATCH/DELETE /menu`).
 5. ⏳ Swap auth ke `POST /auth/login` + token (sementara `VITE_PEMILIK_TOKEN`).
 6. ⏳ Rekap & pengeluaran, lalu rekomendasi.
 
@@ -75,6 +75,7 @@ Kode yang perlu ditangani UI: `MASUKAN_TIDAK_SAH`, `MENU_HABIS`, `HARGA_BERUBAH`
 
 - `OrderPayload` memakai `idPermintaan` dan `items: { menuId, jumlah }` sesuai kontrak §4.3.
 - `POST /pesanan` dipanggil lewat `src/services/api.ts`; galat `{ galat }` dipetakan ke `GalatApi`.
+- Katalog pembeli dan halaman Kelola Menu memakai `GET /menu`; CRUD memakai `POST/PATCH/DELETE /menu`.
 - Daftar & detail pesanan admin memakai TanStack Query (`GET /pesanan`, `GET /pesanan/:id`).
 - `orderPayloadSchema` (Zod) menolak keranjang kosong, `jumlah` bukan bulat, serta di luar 1–50.
 - Aturan transisi status dan pembayaran divalidasi server (409 KONFLIK ditampilkan di UI).
@@ -83,7 +84,7 @@ Kode yang perlu ditangani UI: `MASUKAN_TIDAK_SAH`, `MENU_HABIS`, `HARGA_BERUBAH`
 ## 7. Masih perlu koordinasi
 
 - `src/services/` dan `.env.example` milik Lead — koordinasikan sebelum mengubah lebih lanjut.
-- Katalog & login masih mock (`useMenuStore`, `useAuthStore`); swap butuh persetujuan Lead.
+- Login masih mock (`useAuthStore`); swap ke `POST /auth/login` butuh persetujuan Lead.
 - Daftar final `suasanaHati` dari tim AI sebelum form rekomendasi dibuat.
 - Bila rekomendasi ingin dipindah ke halaman tersendiri, rute baru di `src/routes/` perlu koordinasi dengan Lead.
 - URL backend produksi dan mekanisme token untuk endpoint pemilik (sekarang token statis `VITE_PEMILIK_TOKEN`).

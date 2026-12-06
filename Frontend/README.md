@@ -64,16 +64,16 @@ src/
 | 1 | Project setup | ✅ |
 | 2 | Design system & fondasi | ✅ |
 | 3 | Fitur halaman menu | ✅ |
-| 4 | Integrasi API | 🔶 alur pesanan sudah; menu, auth, rekomendasi menyusul |
+| 4 | Integrasi API | 🔶 menu & pesanan sudah; auth dan rekomendasi menyusul |
 | 5 | Testing & deployment | ⏳ menyusul |
 
 ### Fase 2 — Admin Dashboard
 
 | Bagian | Isi | Status |
 |---|---|---|
-| Dhabit (Lead) | Login admin, layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
+| Dhabit (Lead) | Login admin (mock), layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
 | Arya | Dashboard pesanan, detail & status pesanan, riwayat, ringkasan transaksi | ✅ |
 
 Buka `http://localhost:5173/admin/login` — masuk dengan kredensial demo dari `.env` lokal (`VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD`; nilainya dibagikan lewat kanal tim).
 
-> **Data pesanan** sekarang berasal dari API `/api/v1/pesanan` (butuh `VITE_API_URL` dan `VITE_PEMILIK_TOKEN` di `.env`; backend harus berjalan). **Data menu** masih mock (`src/features/menu/services/menu.mock.ts`) dan login admin juga masih mock — keduanya menyusul bersama backend.
+> **Data menu & pesanan** sekarang berasal dari API `/api/v1/` (butuh `VITE_API_URL` dan `VITE_PEMILIK_TOKEN` di `.env`; backend harus berjalan). **Login admin** masih mock — auth asli menyusul bersama backend.

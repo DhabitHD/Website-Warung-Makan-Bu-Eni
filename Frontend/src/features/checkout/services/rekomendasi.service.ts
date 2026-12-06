@@ -1,4 +1,4 @@
-import { apakahTersedia, useMenuStore } from '@/features/menu/store/menu-store'
+import { apakahTersedia } from '@/features/menu/lib/ketersediaan'
 import { formatRupiahFull } from '@/lib/currency'
 import type { MenuItem } from '@/types/menu'
 import { labelSuasanaHati, labelTingkatPedas } from '../lib/rekomendasi'
@@ -40,10 +40,11 @@ function gagal(kode: KodeAlasanRekomendasi, alasan: string): TanggapanRekomendas
  */
 export async function mintaRekomendasi(
   payload: RekomendasiPayload,
+  daftarMenu: MenuItem[],
 ): Promise<TanggapanRekomendasi> {
   await tunggu(JEDA_REKOMENDASI_MS)
 
-  const tersedia = useMenuStore.getState().items.filter(apakahTersedia)
+  const tersedia = daftarMenu.filter(apakahTersedia)
   const lauk = termurah(tersedia.filter((menu) => menu.kategori === 'lauk'))
   const sayur = termurah(tersedia.filter((menu) => menu.kategori === 'sayur'))
 

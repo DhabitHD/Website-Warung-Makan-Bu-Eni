@@ -1,5 +1,5 @@
 import { ImageOff, Plus } from 'lucide-react'
-import { apakahTersedia } from '@/features/menu/store/menu-store'
+import { apakahTersedia } from '@/features/menu/lib/ketersediaan'
 import { formatRupiah } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 import type { MenuItem } from '@/types/menu'
