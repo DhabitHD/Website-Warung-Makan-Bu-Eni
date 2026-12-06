@@ -1,4 +1,4 @@
-import { apakahTersedia, useMenuStore } from '@/features/menu/store/menu-store'
+import { apakahTersedia } from '@/features/menu/lib/ketersediaan'
 import { formatRupiahFull } from '@/lib/currency'
 import type { MenuItem } from '@/types/menu'
 import { labelSuasanaHati, labelTingkatPedas } from '../lib/rekomendasi'
@@ -35,15 +35,16 @@ function gagal(kode: KodeAlasanRekomendasi, alasan: string): TanggapanRekomendas
 /**
  * Simulasi `POST /api/v1/rekomendasi` sebelum endpoint AI tersedia.
  * Kombinasi disusun dari menu yang masih tersedia dan harga dihitung ulang dari
- * katalog. Ganti isi fungsi ini dengan pemanggilan API pada Tahap 4 tanpa
- * mengubah tanda tangan pemanggilnya.
+ * katalog. Ganti isi fungsi ini dengan pemanggilan API setelah
+ * `POST /api/v1/rekomendasi` tersedia, tanpa mengubah tanda tangan pemanggilnya.
  */
 export async function mintaRekomendasi(
   payload: RekomendasiPayload,
+  daftarMenu: MenuItem[],
 ): Promise<TanggapanRekomendasi> {
   await tunggu(JEDA_REKOMENDASI_MS)
 
-  const tersedia = useMenuStore.getState().items.filter(apakahTersedia)
+  const tersedia = daftarMenu.filter(apakahTersedia)
   const lauk = termurah(tersedia.filter((menu) => menu.kategori === 'lauk'))
   const sayur = termurah(tersedia.filter((menu) => menu.kategori === 'sayur'))
 

@@ -2,6 +2,7 @@ import { SearchX } from 'lucide-react'
 import { CartBar } from '@/components/shared/CartBar'
 import { CategoryChip } from '@/components/shared/CategoryChip'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { KeadaanData } from '@/components/shared/KeadaanData'
 import { OrderSummaryCard } from '@/components/shared/OrderSummaryCard'
 import { SearchInput } from '@/components/shared/SearchInput'
 import { SectionHeading } from '@/components/shared/SectionHeading'
@@ -11,18 +12,29 @@ import { PageShell } from '@/components/layout/PageShell'
 import { MenuItemCard } from '@/features/menu/components/MenuItemCard'
 import { useMenuFilter } from '@/features/menu/hooks/useMenuFilter'
 import { useCartStore } from '@/features/cart/store/cart-store'
-import { useMenuStore } from '@/features/menu/store/menu-store'
+import { pesanGalat } from '@/services/api'
 import type { FilterKategori, MenuItem } from '@/types/menu'
 
 const FILTERS: FilterKategori[] = ['semua', 'lauk', 'sayur']
 
 export function MenuPage() {
-  const { hasil, grup, pencarian, setPencarian, kategori, setKategori, totalSemua } =
-    useMenuFilter()
+  const {
+    hasil,
+    grup,
+    pencarian,
+    setPencarian,
+    kategori,
+    setKategori,
+    totalSemua,
+    items: menuItems,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useMenuFilter()
 
   const items = useCartStore((state) => state.items)
   const tambah = useCartStore((state) => state.tambah)
-  const menuItems = useMenuStore((state) => state.items)
 
   const jumlahLauk = menuItems.filter((menu) => menu.kategori === 'lauk').length
   const jumlahSayur = menuItems.filter((menu) => menu.kategori === 'sayur').length
@@ -89,32 +101,54 @@ export function MenuPage() {
             </div>
 
             {/* Section per kategori */}
-            {grup.length > 0 ? (
-              <div className="mt-10 flex flex-col gap-12">
-                {grup.map((g) => (
-                  <section key={g.kategori}>
-                    <SectionHeading
-                      nomor={g.nomor}
-                      judul={g.label}
-                      label={`${g.menu.length} menu`}
-                      className="mb-5"
-                    />
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      {g.menu.map((menu) => (
-                        <MenuItemCard key={menu.id} menu={menu} onTambah={handleTambah} />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            ) : (
+            {isLoading && (
               <div className="mt-10">
-                <EmptyState
-                  ikon={<SearchX className="size-7 text-muted-foreground" aria-hidden="true" />}
-                  judul="Menu tidak ditemukan"
-                  deskripsi={`Tidak ada menu yang cocok dengan pencarian "${pencarian}". Coba kata kunci lain.`}
+                <KeadaanData jenis="memuat" pesanMuat="Memuat menu..." />
+              </div>
+            )}
+
+            {isError && (
+              <div className="mt-10">
+                <KeadaanData
+                  jenis="galat"
+                  pesan={pesanGalat(error)}
+                  onCobaLagi={() => refetch()}
                 />
               </div>
+            )}
+
+            {!isLoading && !isError && (
+              grup.length > 0 ? (
+                <div className="mt-10 flex flex-col gap-12">
+                  {grup.map((g) => (
+                    <section key={g.kategori}>
+                      <SectionHeading
+                        nomor={g.nomor}
+                        judul={g.label}
+                        label={`${g.menu.length} menu`}
+                        className="mb-5"
+                      />
+                      <div className="grid gap-5 sm:grid-cols-2">
+                        {g.menu.map((menu) => (
+                          <MenuItemCard key={menu.id} menu={menu} onTambah={handleTambah} />
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-10">
+                  <EmptyState
+                    ikon={<SearchX className="size-7 text-muted-foreground" aria-hidden="true" />}
+                    judul="Menu tidak ditemukan"
+                    deskripsi={
+                      pencarian
+                        ? `Tidak ada menu yang cocok dengan pencarian "${pencarian}". Coba kata kunci lain.`
+                        : 'Belum ada menu pada kategori ini.'
+                    }
+                  />
+                </div>
+              )
             )}
           </div>
 

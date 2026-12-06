@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { KeadaanPesanan } from '@/features/checkout/components/admin/KeadaanPesanan'
+import { KeadaanData } from '@/components/shared/KeadaanData'
 import { FilterPesanan } from '@/features/checkout/components/admin/FilterPesanan'
 import { TabelPesanan } from '@/features/checkout/components/admin/TabelPesanan'
 import { useDaftarPesanan } from '@/features/checkout/hooks/usePesanan'
@@ -48,13 +48,13 @@ export function AdminOrdersPage() {
 
       {isLoading && (
         <div className="mt-6">
-          <KeadaanPesanan jenis="memuat" />
+          <KeadaanData jenis="memuat" pesanMuat="Memuat pesanan..." />
         </div>
       )}
 
       {isError && (
         <div className="mt-6">
-          <KeadaanPesanan jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+          <KeadaanData jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
         </div>
       )}
 

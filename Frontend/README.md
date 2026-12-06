@@ -38,6 +38,14 @@ Buka alamat yang muncul di terminal (biasanya `http://localhost:5173`).
 4. Ringkasan **Pesananmu** di samping menampilkan item dan total sementara.
 5. Klik **Lihat keranjang** → checkout → kirim pesanan → konfirmasi.
 
+QR meja untuk simulasi tersedia di [`public/qr-meja/index.html`](public/qr-meja/index.html).
+Buat ulang dengan alamat tujuan yang diinginkan:
+
+```bash
+./scripts/buat-qr-meja.sh                         # http://localhost:5173, meja A01–A10
+./scripts/buat-qr-meja.sh https://domain-demo     # setelah deploy
+```
+
 ## Teknologi
 
 React · Vite · TypeScript · Tailwind CSS · shadcn/ui · React Router DOM · Zustand · TanStack Query · React Hook Form · Zod · Lucide React
@@ -64,16 +72,16 @@ src/
 | 1 | Project setup | ✅ |
 | 2 | Design system & fondasi | ✅ |
 | 3 | Fitur halaman menu | ✅ |
-| 4 | Integrasi API | 🔶 alur pesanan sudah; menu, auth, rekomendasi menyusul |
-| 5 | Testing & deployment | ⏳ menyusul |
+| 4 | Integrasi API | 🔶 menu, pesanan, dan login sudah; rekomendasi menyusul |
+| 5 | Testing & deployment | 🔶 uji API & tampilan tercatat di [`docs/HASIL-UJI.md`](docs/HASIL-UJI.md); deploy menyusul |
 
 ### Fase 2 — Admin Dashboard
 
 | Bagian | Isi | Status |
 |---|---|---|
-| Dhabit (Lead) | Login admin, layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
+| Dhabit (Lead) | Login admin (JWT), layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
 | Arya | Dashboard pesanan, detail & status pesanan, riwayat, ringkasan transaksi | ✅ |
 
-Buka `http://localhost:5173/admin/login` — masuk dengan kredensial demo dari `.env` lokal (`VITE_DEMO_USERNAME`, `VITE_DEMO_PASSWORD`; nilainya dibagikan lewat kanal tim).
+Buka `http://localhost:5173/admin/login` — login memakai `POST /api/v1/auth/login` (JWT). Kredensial diatur di `Backend/.env` (`PEMILIK_USERNAME`, `PEMILIK_PASSWORD_HASH`, `JWT_RAHASIA`). Bila backend tidak berjalan dan `VITE_DEMO_USERNAME`/`VITE_DEMO_PASSWORD` diisi, login demo lokal tetap tersedia sebagai cadangan.
 
-> **Data pesanan** sekarang berasal dari API `/api/v1/pesanan` (butuh `VITE_API_URL` dan `VITE_PEMILIK_TOKEN` di `.env`; backend harus berjalan). **Data menu** masih mock (`src/features/menu/services/menu.mock.ts`) dan login admin juga masih mock — keduanya menyusul bersama backend.
+> **Data menu & pesanan** berasal dari API `/api/v1/` (butuh `VITE_API_URL` di `.env`; backend harus berjalan). Token admin diambil dari sesi JWT hasil login. `VITE_PEMILIK_TOKEN` hanya cadangan demo lokal dan harus dikosongkan saat deployment publik.

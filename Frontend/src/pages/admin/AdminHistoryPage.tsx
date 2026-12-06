@@ -2,7 +2,7 @@ import { CheckCircle2, Wallet, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { FilterPesanan } from '@/features/checkout/components/admin/FilterPesanan'
 import { KartuStatistik } from '@/features/checkout/components/admin/KartuStatistik'
-import { KeadaanPesanan } from '@/features/checkout/components/admin/KeadaanPesanan'
+import { KeadaanData } from '@/components/shared/KeadaanData'
 import { TabelPesanan } from '@/features/checkout/components/admin/TabelPesanan'
 import { useDaftarPesanan } from '@/features/checkout/hooks/usePesanan'
 import { tanggalLokal } from '@/features/checkout/lib/pesanan'
@@ -145,13 +145,13 @@ export function AdminHistoryPage() {
 
       {isLoading && (
         <div className="mt-6">
-          <KeadaanPesanan jenis="memuat" />
+          <KeadaanData jenis="memuat" pesanMuat="Memuat pesanan..." />
         </div>
       )}
 
       {isError && (
         <div className="mt-6">
-          <KeadaanPesanan jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+          <KeadaanData jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
         </div>
       )}
 
