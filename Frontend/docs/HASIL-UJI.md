@@ -11,10 +11,9 @@ Diperbarui: **6 Desember 2026**.
 | Backend | Express 5.3.0 · `tsx` · Node.js 22.23.1 |
 | Database | PostgreSQL 16 (`postgres:16-alpine`, Docker) |
 | Data | Katalog 18 menu (`npm run db:migrasi -- --katalog`) |
-| Metode | Panggilan API langsung (`curl`), unit test backend, serta `lint`/`tsc`/`build` frontend |
+| Metode | Panggilan API (`curl`), unit/API test backend, `lint`/`tsc`/`build` frontend, serta uji tampilan dan alur lewat Chrome headless (emulasi 360/414/1280 px) |
 
-Verifikasi visual di browser (klik-per-klik dan uji responsif) **belum** dilakukan pada catatan ini —
-lihat bagian [Yang belum diuji](#yang-belum-diuji).
+Pengujian di perangkat fisik belum dilakukan.
 
 ## 1. Pemeriksaan kode frontend
 
@@ -68,15 +67,49 @@ Alur yang diuji: katalog → kirim pesanan → daftar pesanan pemilik → ubah s
 | `npm run uji:unit` | ✅ **7/7 lulus** (tanpa database) |
 | `npm run uji:api` | ✅ **37/37 lulus** (Docker `postgres:16-alpine`, migrasi + seed + endpoint API) |
 
+## 6. Uji tampilan & alur di browser (Chrome headless)
+
+Metode: Chrome 158 headless + DevTools Protocol, emulasi lebar **360, 414, dan 1280 px**.
+Pada setiap halaman dibandingkan `scrollWidth` dengan `innerWidth` (gulir mendatar) dan
+tangkapan layar diperiksa apakah teks/tombol terpotong.
+
+| Halaman | 360 px | 414 px | 1280 px |
+|---|---|---|---|
+| `/menu?table=A01` | ✅ | ✅ | ✅ |
+| `/cart` (2 item) | ✅ | ✅ | ✅ |
+| `/checkout` | ✅ | ✅ | ✅ |
+| `/order-success` | ✅ | — | ✅ |
+| `/admin` | ✅ | ✅ | ✅ |
+| `/admin/pesanan` | ✅ | ✅ | ✅ |
+| `/admin/pesanan/:id` | ✅ | — | ✅ |
+| `/admin/riwayat` | ✅ | ✅ | ✅ |
+| `/admin/menu` | ✅ | ✅ | ✅ |
+| `/admin/menu/baru` | ✅ | ✅ | ✅ |
+
+Tidak ada halaman yang bergulir mendatar. Satu lingkaran dekoratif pada kartu statistik
+menonjol keluar kotak 360 px, tetapi terpotong oleh `overflow-hidden` induknya sehingga
+tidak memengaruhi halaman.
+
+### Alur pembeli → pemilik lewat UI
+
+| # | Langkah | Hasil |
+|---|---|---|
+| 1 | Buka `/menu?table=A01`, klik **Tambah** pada dua menu | ✅ nomor meja A01 terbaca dari URL |
+| 2 | Buka keranjang lewat tautan | ✅ 2 item, total Rp3.500 |
+| 3 | Lanjut ke checkout, isi nama, **Kirim pesanan** | ✅ diarahkan ke `/order-success`, pesanan `BE-0005` tercatat |
+| 4 | Buka detail di admin → **Proses pesanan** | ✅ status menjadi `diproses` |
+| 5 | **Tandai sudah dibayar** | ✅ `dibayarPada` terisi, tombol berubah |
+| 6 | **Selesaikan pesanan** | ✅ status `selesai`, tidak bisa diubah lagi |
+| 7 | `GET /rekap` | ✅ pemasukan Rp27.500 (BE-0001 Rp24.000 + BE-0005 Rp3.500), 2 pesanan dibayar |
+
 ## Yang belum diuji
 
 | Item | Alasan |
 |---|---|
-| Klik-per-klik UI pembeli & admin di browser | Belum ada otomasi browser; perlu uji manual |
-| Tampilan 360–414 px dan ≥1280 px | Perlu uji manual/DevTools |
+| Masukan salah lewat UI (pesan Zod di form) | Aturan server sudah diuji; pesan form belum diuji klik-per-klik |
 | Kasus AI gagal (pembeli tetap bisa pesan manual) | `POST /api/v1/rekomendasi` belum tersedia |
 | Login asli | `POST /api/v1/auth/login` belum tersedia; masih login demo |
-| Pindai QR dari ponsel | QR contoh memakai `http://localhost:5173` (hanya bisa dari komputer yang sama) |
+| Pindai QR dari ponsel fisik | QR contoh memakai `http://localhost:5173` (hanya dari komputer yang sama) |
 
 ## Cara mengulang pengujian
 

@@ -73,7 +73,7 @@ src/
 | 2 | Design system & fondasi | ✅ |
 | 3 | Fitur halaman menu | ✅ |
 | 4 | Integrasi API | 🔶 menu & pesanan sudah; auth dan rekomendasi menyusul |
-| 5 | Testing & deployment | 🔶 uji API tercatat di [`docs/HASIL-UJI.md`](docs/HASIL-UJI.md); uji UI & deploy menyusul |
+| 5 | Testing & deployment | 🔶 uji API & tampilan tercatat di [`docs/HASIL-UJI.md`](docs/HASIL-UJI.md); deploy menyusul |
 
 ### Fase 2 — Admin Dashboard
 
