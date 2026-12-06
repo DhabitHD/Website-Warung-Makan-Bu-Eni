@@ -38,6 +38,14 @@ Buka alamat yang muncul di terminal (biasanya `http://localhost:5173`).
 4. Ringkasan **Pesananmu** di samping menampilkan item dan total sementara.
 5. Klik **Lihat keranjang** → checkout → kirim pesanan → konfirmasi.
 
+QR meja untuk simulasi tersedia di [`public/qr-meja/index.html`](public/qr-meja/index.html).
+Buat ulang dengan alamat tujuan yang diinginkan:
+
+```bash
+./scripts/buat-qr-meja.sh                         # http://localhost:5173, meja A01–A10
+./scripts/buat-qr-meja.sh https://domain-demo     # setelah deploy
+```
+
 ## Teknologi
 
 React · Vite · TypeScript · Tailwind CSS · shadcn/ui · React Router DOM · Zustand · TanStack Query · React Hook Form · Zod · Lucide React
