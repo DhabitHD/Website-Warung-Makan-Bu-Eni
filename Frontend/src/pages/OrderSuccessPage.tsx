@@ -62,7 +62,7 @@ export function OrderSuccessPage() {
               Pesanan diterima
             </p>
             <h1 className="mt-2 font-display text-4xl font-medium text-ink sm:text-5xl">
-              Terima kasih, {pesanan.nama}!
+              {pesanan.nama ? `Terima kasih, ${pesanan.nama}!` : 'Pesanan kamu sudah masuk!'}
             </h1>
             <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
               Pesananmu sudah dikirim ke warung. Tunjukkan nomor pesanan ini saat membayar di
@@ -90,10 +90,12 @@ export function OrderSuccessPage() {
             </div>
 
             <dl className="grid gap-4 border-b border-border py-5 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-xs text-muted-foreground">Nama pemesan</dt>
-                <dd className="mt-1 font-medium text-ink">{pesanan.nama}</dd>
-              </div>
+              {pesanan.nama && (
+                <div>
+                  <dt className="text-xs text-muted-foreground">Nama pemesan</dt>
+                  <dd className="mt-1 font-medium text-ink">{pesanan.nama}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-xs text-muted-foreground">Nomor meja</dt>
                 <dd className="mt-1 font-medium text-ink">
@@ -109,15 +111,17 @@ export function OrderSuccessPage() {
             </dl>
 
             <ul className="divide-y divide-border">
-              {pesanan.items.map((item) => (
+              {pesanan.items.map((item, indeks) => (
                 <li
-                  key={item.menuId}
+                  key={`${item.menuId ?? item.nama}-${indeks}`}
                   className="flex items-start justify-between gap-3 py-3 text-sm"
                 >
                   <div>
                     <p className="font-medium text-ink">{item.nama}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.jumlah} × Rp{formatRupiah(item.harga)}
+                      {item.harga !== undefined
+                        ? `${item.jumlah} × Rp${formatRupiah(item.harga)}`
+                        : `${item.jumlah} porsi`}
                     </p>
                   </div>
                   <p className="font-medium text-ink">Rp{formatRupiah(item.subtotal)}</p>

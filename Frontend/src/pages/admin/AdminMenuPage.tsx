@@ -106,11 +106,22 @@ function BarisAksi({
   )
 }
 
-/** Foto mini di baris tabel — nama file bila belum ada gambar asli. */
+/** Thumbnail foto menu — inisial teks bila gambar gagal dimuat. */
 function FotoMini({ menu }: { menu: MenuItem }) {
+  const [gagal, setGagal] = useState(false)
   return (
     <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-placeholder text-[0.6rem] text-muted-foreground">
-      {menu.foto.replace(/\.[^.]+$/, '').slice(0, 2).toUpperCase()}
+      {gagal ? (
+        menu.foto.replace(/\.[^.]+$/, '').slice(0, 2).toUpperCase()
+      ) : (
+        <img
+          src={`/foto-menu/${menu.foto}`}
+          alt=""
+          loading="lazy"
+          onError={() => setGagal(true)}
+          className="size-full object-cover"
+        />
+      )}
     </div>
   )
 }

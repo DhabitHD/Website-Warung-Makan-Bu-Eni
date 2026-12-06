@@ -44,7 +44,7 @@ export function AdminHistoryPage() {
 
       return (
         item.id.toLowerCase().includes(kata) ||
-        item.nama.toLowerCase().includes(kata) ||
+        (item.nama ?? '').toLowerCase().includes(kata) ||
         item.nomorMeja.toLowerCase().includes(kata)
       )
     })
@@ -69,6 +69,80 @@ export function AdminHistoryPage() {
         </p>
       </div>
 
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <KartuStatistik
+          label="Pesanan selesai"
+          nilai={ringkasan.selesai}
+          keterangan="Sesuai filter yang aktif"
+          ikon={<CheckCircle2 className="size-5" aria-hidden="true" />}
+        />
+        <KartuStatistik
+          label="Pesanan dibatalkan"
+          nilai={ringkasan.batal}
+          keterangan="Tidak dihitung sebagai pemasukan"
+          ikon={<XCircle className="size-5" aria-hidden="true" />}
+        />
+        <KartuStatistik
+          label="Pemasukan"
+          nilai={formatRupiahFull(ringkasan.pemasukan)}
+          keterangan="Hanya pesanan berstatus dibayar"
+          ikon={<Wallet className="size-5" aria-hidden="true" />}
+        />
+      </div>
+
+      <div className="mt-6">
+        <FilterPesanan
+          pencarian={pencarian}
+          onPencarian={setPencarian}
+          status={status}
+          onStatus={setStatus}
+          pembayaran={pembayaran}
+          onPembayaran={setPembayaran}
+          opsiStatus={OPSI_STATUS}
+        />
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="riwayat-dari" className="text-xs font-medium text-muted-foreground">
+            Dari tanggal
+          </label>
+          <input
+            id="riwayat-dari"
+            type="date"
+            value={dari}
+            max={sampai || undefined}
+            onChange={(event) => setDari(event.target.value)}
+            className={KELAS_TANGGAL}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="riwayat-sampai" className="text-xs font-medium text-muted-foreground">
+            Sampai tanggal
+          </label>
+          <input
+            id="riwayat-sampai"
+            type="date"
+            value={sampai}
+            min={dari || undefined}
+            onChange={(event) => setSampai(event.target.value)}
+            className={KELAS_TANGGAL}
+          />
+        </div>
+        {(dari !== '' || sampai !== '') && (
+          <button
+            type="button"
+            onClick={() => {
+              setDari('')
+              setSampai('')
+            }}
+            className="h-11 text-sm font-medium text-brand hover:underline"
+          >
+            Hapus filter tanggal
+          </button>
+        )}
+      </div>
+
       {isLoading && (
         <div className="mt-6">
           <KeadaanData jenis="memuat" pesanMuat="Memuat pesanan..." />
@@ -82,89 +156,13 @@ export function AdminHistoryPage() {
       )}
 
       {!isLoading && !isError && (
-        <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            <KartuStatistik
-              label="Pesanan selesai"
-              nilai={ringkasan.selesai}
-              keterangan="Sesuai filter yang aktif"
-              ikon={<CheckCircle2 className="size-5" aria-hidden="true" />}
-            />
-            <KartuStatistik
-              label="Pesanan dibatalkan"
-              nilai={ringkasan.batal}
-              keterangan="Tidak dihitung sebagai pemasukan"
-              ikon={<XCircle className="size-5" aria-hidden="true" />}
-            />
-            <KartuStatistik
-              label="Pemasukan"
-              nilai={formatRupiahFull(ringkasan.pemasukan)}
-              keterangan="Hanya pesanan berstatus dibayar"
-              ikon={<Wallet className="size-5" aria-hidden="true" />}
-            />
-          </div>
-
-          <div className="mt-6">
-            <FilterPesanan
-              pencarian={pencarian}
-              onPencarian={setPencarian}
-              status={status}
-              onStatus={setStatus}
-              pembayaran={pembayaran}
-              onPembayaran={setPembayaran}
-              opsiStatus={OPSI_STATUS}
-            />
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-end gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="riwayat-dari" className="text-xs font-medium text-muted-foreground">
-                Dari tanggal
-              </label>
-              <input
-                id="riwayat-dari"
-                type="date"
-                value={dari}
-                max={sampai || undefined}
-                onChange={(event) => setDari(event.target.value)}
-                className={KELAS_TANGGAL}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="riwayat-sampai" className="text-xs font-medium text-muted-foreground">
-                Sampai tanggal
-              </label>
-              <input
-                id="riwayat-sampai"
-                type="date"
-                value={sampai}
-                min={dari || undefined}
-                onChange={(event) => setSampai(event.target.value)}
-                className={KELAS_TANGGAL}
-              />
-            </div>
-            {(dari !== '' || sampai !== '') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDari('')
-                  setSampai('')
-                }}
-                className="h-11 text-sm font-medium text-brand hover:underline"
-              >
-                Hapus filter tanggal
-              </button>
-            )}
-          </div>
-
-          <div className="mt-6">
-            <TabelPesanan
-              pesanan={hasil}
-              judulKosong="Belum ada riwayat pesanan"
-              deskripsiKosong="Pesanan yang sudah selesai atau dibatalkan akan muncul di sini."
-            />
-          </div>
-        </>
+        <div className="mt-6">
+          <TabelPesanan
+            pesanan={hasil}
+            judulKosong="Belum ada riwayat pesanan"
+            deskripsiKosong="Pesanan yang sudah selesai atau dibatalkan akan muncul di sini."
+          />
+        </div>
       )}
     </div>
   )

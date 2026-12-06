@@ -17,9 +17,18 @@ const envSchema = z.object({
     .string()
     .min(16, 'PEMILIK_TOKEN minimal 16 karakter.')
     .optional(),
+  // Login pemilik (K1-Lanjutan): PEMILIK_USERNAME + hash bcrypt dari
+  // PEMILIK_PASSWORD (dibuat dengan npm run hash:sandi). JWT_RAHASIA
+  // minimal 32 karakter untuk menandatangani token login.
+  PEMILIK_USERNAME: z.string().min(2).optional(),
+  PEMILIK_PASSWORD_HASH: z.string().min(20).optional(),
+  JWT_RAHASIA: z.string().min(32, 'JWT_RAHASIA minimal 32 karakter.').optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(8000),
-  AI_BASE_URL: z.string().url().optional(),
-  AI_API_KEY: z.string().min(1).optional(),
+  // AI_* dipakai endpoint rekomendasi (aktivasi menunggu K9). Dibiarkan string
+  // opsional agar placeholder di .env tidak menggagalkan server; keabsahan URL
+  // diperiksa saat dipakai dan kegagalannya diperlakukan sebagai AI_TIDAK_TERSEDIA.
+  AI_BASE_URL: z.string().optional(),
+  AI_API_KEY: z.string().optional(),
 })
 
 const hasil = envSchema.safeParse(process.env)

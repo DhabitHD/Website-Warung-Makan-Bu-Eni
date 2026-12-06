@@ -32,8 +32,14 @@ const menuSchema = z.object({
     .trim()
     .min(1, 'Nama file foto wajib diisi.')
     .max(80, 'Nama file terlalu panjang.'),
-  porsi: z.string().trim().max(40, 'Porsi maksimal 40 karakter.'),
-  keteranganRasa: z.string().trim().max(200, 'Keterangan rasa maksimal 200 karakter.'),
+  porsi: z
+    .string()
+    .trim()
+    .max(40, 'Porsi maksimal 40 karakter.'),
+  keteranganRasa: z
+    .string()
+    .trim()
+    .max(200, 'Keterangan rasa maksimal 200 karakter.'),
   tersedia: z.boolean(),
 })
 
@@ -228,7 +234,7 @@ function FormMenu({ menuLama }: { menuLama?: MenuItem }) {
               <select
                 id="kategori"
                 disabled={modeEdit}
-                className="flex h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
                 {...register('kategori')}
               >
                 {KATEGORI.map((kat) => (
@@ -242,7 +248,7 @@ function FormMenu({ menuLama }: { menuLama?: MenuItem }) {
               )}
               {modeEdit && (
                 <p className="text-xs text-muted-foreground">
-                  Kategori tidak bisa diubah setelah menu dibuat.
+                  Kategori tidak bisa diubah saat mengedit — awalan ID (L/S) mengikuti kategori.
                 </p>
               )}
             </div>
@@ -260,38 +266,36 @@ function FormMenu({ menuLama }: { menuLama?: MenuItem }) {
             </div>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="foto">Nama file foto</Label>
-              <Input
-                id="foto"
-                placeholder="contoh: tempegarit.jpg"
-                aria-invalid={Boolean(errors.foto)}
-                {...register('foto')}
-              />
-              {errors.foto && <p className="text-xs text-destructive">{errors.foto.message}</p>}
-              <p className="text-xs text-muted-foreground">
-                Gambar asli menyusul bersama penyimpanan file (Tahap 4).
-              </p>
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="porsi">Porsi (opsional)</Label>
+            <Input
+              id="porsi"
+              placeholder="contoh: 1 potong"
+              aria-invalid={Boolean(errors.porsi)}
+              {...register('porsi')}
+            />
+            {errors.porsi && <p className="text-xs text-destructive">{errors.porsi.message}</p>}
+          </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="porsi">Porsi (opsional)</Label>
-              <Input
-                id="porsi"
-                placeholder="contoh: 1 potong"
-                aria-invalid={Boolean(errors.porsi)}
-                {...register('porsi')}
-              />
-              {errors.porsi && <p className="text-xs text-destructive">{errors.porsi.message}</p>}
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="foto">Nama file foto</Label>
+            <Input
+              id="foto"
+              placeholder="contoh: L05.jpg"
+              aria-invalid={Boolean(errors.foto)}
+              {...register('foto')}
+            />
+            {errors.foto && <p className="text-xs text-destructive">{errors.foto.message}</p>}
+            <p className="text-xs text-muted-foreground">
+              Berkas gambar ada di <code>Frontend/public/foto-menu/</code>.
+            </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="keteranganRasa">Keterangan rasa (opsional)</Label>
             <Textarea
               id="keteranganRasa"
-              placeholder="contoh: Tempe digarit bumbu ungkep, digoreng kering."
+              placeholder="contoh: Gurih dan sedikit asin."
               aria-invalid={Boolean(errors.keteranganRasa)}
               {...register('keteranganRasa')}
             />

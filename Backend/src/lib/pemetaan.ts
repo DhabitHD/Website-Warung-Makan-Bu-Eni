@@ -45,6 +45,23 @@ export function petaMenu(baris: MenuRow) {
   }
 }
 
+/** Versi publik ringkas (KONTRAK-API §4.4): tanpa nama, catatan, menuId, dan harga satuan. */
+export function petaPesananRingkas(full: ReturnType<typeof petaPesanan>) {
+  return {
+    id: full.id,
+    nomorMeja: full.nomorMeja,
+    status: full.status,
+    pembayaran: full.pembayaran,
+    totalHarga: full.totalHarga,
+    dibuatPada: full.dibuatPada,
+    items: full.items.map((item) => ({
+      nama: item.nama,
+      jumlah: item.jumlah,
+      subtotal: item.subtotal,
+    })),
+  }
+}
+
 export function petaPesanan(baris: PesananRow, items: ItemRow[]) {
   return {
     id: baris.id,

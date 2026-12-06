@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ImageOff, Plus } from 'lucide-react'
 import { apakahTersedia } from '@/features/menu/lib/ketersediaan'
 import { formatRupiah } from '@/lib/currency'
@@ -13,6 +14,7 @@ interface MenuItemCardProps {
 /** Card makanan: foto, nama, harga, dan tombol "+ Tambah". */
 export function MenuItemCard({ menu, onTambah, className }: MenuItemCardProps) {
   const tersedia = apakahTersedia(menu)
+  const [fotoGagal, setFotoGagal] = useState(false)
 
   return (
     <article
@@ -22,17 +24,31 @@ export function MenuItemCard({ menu, onTambah, className }: MenuItemCardProps) {
         className,
       )}
     >
-      {/* Area foto — placeholder bila gambar belum tersedia */}
-      <div className="relative flex aspect-[4/3] items-center justify-center bg-placeholder">
+      {/* Area foto — gambar asli UMKM; placeholder bila gagal dimuat */}
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-placeholder">
         <div
           aria-hidden="true"
           className="absolute top-1/2 left-1/2 size-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-border/40"
         />
-        <div className="relative flex flex-col items-center gap-1.5 text-muted-foreground">
+        <div
+          aria-hidden="true"
+          className={cn(
+            'relative flex flex-col items-center gap-1.5 text-muted-foreground',
+            !fotoGagal && 'opacity-0',
+          )}
+        >
           <ImageOff className="size-6" aria-hidden="true" />
           <span className="text-xs font-medium">Foto menu</span>
-          <span className="text-[0.7rem]">{menu.foto}</span>
         </div>
+        {!fotoGagal && (
+          <img
+            src={`/foto-menu/${menu.foto}`}
+            alt={`Foto ${menu.nama}`}
+            loading="lazy"
+            onError={() => setFotoGagal(true)}
+            className="absolute inset-0 size-full object-cover"
+          />
+        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-4 p-4">
@@ -49,6 +65,14 @@ export function MenuItemCard({ menu, onTambah, className }: MenuItemCardProps) {
             <span className="text-ink/75">Rp</span>
             {formatRupiah(menu.harga)}
           </p>
+          {menu.porsi && (
+            <p className="text-xs text-muted-foreground">{menu.porsi}</p>
+          )}
+          {menu.keteranganRasa && (
+            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+              {menu.keteranganRasa}
+            </p>
+          )}
         </div>
         <button
           type="button"

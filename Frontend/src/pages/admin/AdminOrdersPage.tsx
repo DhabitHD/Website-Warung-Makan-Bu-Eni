@@ -31,7 +31,7 @@ export function AdminOrdersPage() {
 
       return (
         item.id.toLowerCase().includes(kata) ||
-        item.nama.toLowerCase().includes(kata) ||
+        (item.nama ?? '').toLowerCase().includes(kata) ||
         item.nomorMeja.toLowerCase().includes(kata)
       )
     })
