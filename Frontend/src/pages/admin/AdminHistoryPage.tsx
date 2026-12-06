@@ -2,11 +2,13 @@ import { CheckCircle2, Wallet, XCircle } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { FilterPesanan } from '@/features/checkout/components/admin/FilterPesanan'
 import { KartuStatistik } from '@/features/checkout/components/admin/KartuStatistik'
+import { KeadaanPesanan } from '@/features/checkout/components/admin/KeadaanPesanan'
 import { TabelPesanan } from '@/features/checkout/components/admin/TabelPesanan'
 import { useDaftarPesanan } from '@/features/checkout/hooks/usePesanan'
 import { tanggalLokal } from '@/features/checkout/lib/pesanan'
 import type { StatusPembayaran, StatusPesanan } from '@/features/checkout/types'
 import { formatRupiahFull } from '@/lib/currency'
+import { pesanGalat } from '@/services/api'
 
 const OPSI_STATUS: StatusPesanan[] = ['selesai', 'batal']
 
@@ -15,7 +17,8 @@ const KELAS_TANGGAL =
 
 /** Riwayat pesanan selesai/dibatalkan dan ringkasan transaksi (milik Arya). */
 export function AdminHistoryPage() {
-  const pesanan = useDaftarPesanan()
+  const { data, isLoading, isError, error, refetch } = useDaftarPesanan()
+  const pesanan = useMemo(() => data ?? [], [data])
   const [pencarian, setPencarian] = useState('')
   const [status, setStatus] = useState<StatusPesanan | 'semua'>('semua')
   const [pembayaran, setPembayaran] = useState<StatusPembayaran | 'semua'>('semua')
@@ -140,13 +143,27 @@ export function AdminHistoryPage() {
         )}
       </div>
 
-      <div className="mt-6">
-        <TabelPesanan
-          pesanan={hasil}
-          judulKosong="Belum ada riwayat pesanan"
-          deskripsiKosong="Pesanan yang sudah selesai atau dibatalkan akan muncul di sini."
-        />
-      </div>
+      {isLoading && (
+        <div className="mt-6">
+          <KeadaanPesanan jenis="memuat" />
+        </div>
+      )}
+
+      {isError && (
+        <div className="mt-6">
+          <KeadaanPesanan jenis="galat" pesan={pesanGalat(error)} onCobaLagi={() => refetch()} />
+        </div>
+      )}
+
+      {!isLoading && !isError && (
+        <div className="mt-6">
+          <TabelPesanan
+            pesanan={hasil}
+            judulKosong="Belum ada riwayat pesanan"
+            deskripsiKosong="Pesanan yang sudah selesai atau dibatalkan akan muncul di sini."
+          />
+        </div>
+      )}
     </div>
   )
 }

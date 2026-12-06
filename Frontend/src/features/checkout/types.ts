@@ -42,8 +42,12 @@ export interface OrderPayload {
  */
 export interface OrderResult {
   id: string
-  /** Tidak ada pada bentuk publik ringkas. */
+  /**
+   * Hanya dikirim klien saat `POST /pesanan` (idempotensi). Respons API tidak
+   * memuatnya, jadi opsional di data yang ditampilkan.
+   */
   idPermintaan?: string
+  /** Tidak ada pada bentuk publik ringkas. */
   nama?: string
   nomorMeja: string
   catatan?: string

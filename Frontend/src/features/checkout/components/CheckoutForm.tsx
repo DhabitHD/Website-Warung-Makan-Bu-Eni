@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Send } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { useCartStore } from '@/features/cart/store/cart-store'
 import { cn } from '@/lib/utils'
 import type { CartItem } from '@/types/cart'
+import { KUNCI_PESANAN } from '../hooks/usePesanan'
 import { checkoutSchema, type CheckoutFormValues } from '../schemas/checkout'
 import { pesanGalatValidasi } from '../schemas/order'
 import { kirimPesanan } from '../services/order.service'
@@ -34,6 +35,7 @@ function PesanError({ id, pesan }: { id: string; pesan?: string }) {
 export function CheckoutForm({ items, nomorMejaAwal }: CheckoutFormProps) {
   const navigate = useNavigate()
   const kosongkan = useCartStore((state) => state.kosongkan)
+  const queryClient = useQueryClient()
   // Satu id untuk seluruh percobaan checkout; dipakai server untuk mencegah pesanan ganda.
   const idPermintaanRef = useRef('')
 
@@ -62,6 +64,7 @@ export function CheckoutForm({ items, nomorMejaAwal }: CheckoutFormProps) {
     },
     onSuccess: (pesanan) => {
       kosongkan()
+      void queryClient.invalidateQueries({ queryKey: KUNCI_PESANAN })
       navigate('/order-success', { replace: true, state: { pesanan } })
     },
   })

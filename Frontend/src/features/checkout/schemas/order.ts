@@ -1,4 +1,5 @@
 import { z, ZodError } from 'zod'
+import { pesanGalat } from '@/services/api'
 
 /**
  * Validasi payload pesanan sebelum dikirim.
@@ -34,13 +35,13 @@ export const orderPayloadSchema = z.object({
     .min(1, 'Keranjang masih kosong. Tambahkan menu dulu, ya.'),
 })
 
-/** Pesan galat yang bisa dibaca pelanggan, termasuk dari `ZodError`. */
+/** Pesan galat yang bisa dibaca pelanggan, termasuk dari `ZodError` dan `GalatApi`. */
 export function pesanGalatValidasi(error: unknown): string {
   if (error instanceof ZodError) {
     return error.issues[0]?.message ?? 'Isian pesanan belum benar.'
   }
   if (error instanceof Error) {
-    return error.message
+    return pesanGalat(error)
   }
   return 'Pesanan gagal dikirim. Coba lagi.'
 }
