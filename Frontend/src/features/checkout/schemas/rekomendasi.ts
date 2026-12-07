@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { SUASANA_HATI } from '../lib/rekomendasi'
+import { MOOD } from '../lib/rekomendasi'
 
 /** Validasi form rekomendasi mengikuti aturan kontrak §6.1. */
 export const rekomendasiSchema = z.object({
-  suasanaHati: z.enum(SUASANA_HATI, { error: 'Pilih suasana hati dulu.' }),
+  mood: z.enum(MOOD, { error: 'Pilih suasana hati dulu.' }),
   tingkatPedas: z
     .number({ error: 'Pilih tingkat pedas.' })
     .int()

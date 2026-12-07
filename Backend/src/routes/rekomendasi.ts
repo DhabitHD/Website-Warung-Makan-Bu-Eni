@@ -3,9 +3,9 @@ import { env } from '../config/env'
 import { dapatkanPool } from '../db/pool'
 import { uraikan } from '../lib/skema'
 import {
-  DAFTAR_SUASANA_HATI,
-  LABEL_SUASANA_HATI,
-  suasanaHatiFinalTersedia,
+  DAFTAR_MOOD,
+  LABEL_MOOD,
+  moodFinalTersedia,
 } from '../lib/rekomendasi'
 import type { MenuRow } from '../lib/pemetaan'
 import { z } from 'zod'
@@ -21,7 +21,7 @@ const GAGAL = {
 
 type KodeGagal = keyof typeof GAGAL
 
-/** Skema dibangun per permintaan: enum mengikuti daftar suasanaHati saat itu (K9). */
+/** Skema dibangun per permintaan: enum mengikuti daftar mood saat itu (K9). */
 function skemaRekomendasi() {
   return z.object({
     nomorMeja: z
@@ -31,8 +31,8 @@ function skemaRekomendasi() {
       .nullish(),
     // K9: selama daftar final kosong, nilai apa pun diterima lalu dibalas
     // AI_TIDAK_TERSEDIA — bukan 400 — agar alur UI pembeli tetap benar.
-    suasanaHati: (suasanaHatiFinalTersedia()
-      ? z.enum(DAFTAR_SUASANA_HATI as [string, ...string[]])
+    mood: (moodFinalTersedia()
+      ? z.enum(DAFTAR_MOOD as [string, ...string[]])
       : z.string().trim().min(1, 'Pilih suasana hati dulu.')),
   tingkatPedas: z
     .number({ error: 'Pilih tingkat pedas.' })
@@ -55,7 +55,7 @@ interface MenuTersedia {
 
 interface IsiRiwayat {
   nomorMeja: string | null
-  suasanaHati: string
+  mood: string
   tingkatPedas: number
   anggaran: number
   hasilMenuIds: string[]
@@ -69,12 +69,12 @@ interface IsiRiwayat {
 async function catatRiwayat(isi: IsiRiwayat): Promise<number> {
   const { rows: [r] } = await dapatkanPool().query<{ id: string }>(
     `INSERT INTO riwayat_rekomendasi
-       (nomor_meja, suasana_hati, tingkat_pedas, anggaran, hasil_menu_ids,
+       (nomor_meja, mood, tingkat_pedas, anggaran, hasil_menu_ids,
         total_harga, alasan, sumber_model, kode_alasan, latensi_ms)
      VALUES ($1, $2, $3, $4, $5::text[], $6, $7, $8, $9, $10)
      RETURNING id`,
     [
-      isi.nomorMeja, isi.suasanaHati, isi.tingkatPedas, isi.anggaran,
+      isi.nomorMeja, isi.mood, isi.tingkatPedas, isi.anggaran,
       isi.hasilMenuIds, isi.totalHarga, isi.alasan, isi.sumberModel,
       isi.kodeAlasan, isi.latensiMs,
     ],
@@ -83,7 +83,7 @@ async function catatRiwayat(isi: IsiRiwayat): Promise<number> {
 }
 
 interface Pilihan {
-  suasanaHati: string
+  mood: string
   tingkatPedas: number
   anggaran: number
   nomorMeja: string | null
@@ -102,8 +102,8 @@ async function muatTersedia(): Promise<MenuTersedia[]> {
   }))
 }
 
-function labelSuasana(nilai: string): string {
-  return LABEL_SUASANA_HATI[nilai] ?? nilai
+function labelMood(nilai: string): string {
+  return LABEL_MOOD[nilai] ?? nilai
 }
 
 /**
@@ -119,7 +119,7 @@ ruteRekomendasi.post('/', async (req, res) => {
   const mulai = Date.now()
   const pool = dapatkanPool()
   const pilihan: Pilihan = {
-    suasanaHati: data.suasanaHati as string,
+    mood: data.mood as string,
     tingkatPedas: data.tingkatPedas,
     anggaran: data.anggaran,
     nomorMeja: data.nomorMeja ?? null,
@@ -144,7 +144,7 @@ ruteRekomendasi.post('/', async (req, res) => {
   }
 
   // 1. K9 belum turun atau layanan AI belum dikonfigurasi → fallback.
-  if (!suasanaHatiFinalTersedia() || !env.AI_BASE_URL) {
+  if (!moodFinalTersedia() || !env.AI_BASE_URL) {
     await balasGagal('AI_TIDAK_TERSEDIA')
     return
   }
@@ -177,7 +177,7 @@ ruteRekomendasi.post('/', async (req, res) => {
         ...(env.AI_API_KEY ? { authorization: `Bearer ${env.AI_API_KEY}` } : {}),
       },
       body: JSON.stringify({
-        suasana_hati: data.suasanaHati,
+        mood: data.mood,
         tingkat_pedas: data.tingkatPedas,
         anggaran: data.anggaran,
         menu_tersedia: tersedia,
@@ -237,7 +237,7 @@ ruteRekomendasi.post('/', async (req, res) => {
       isi?.sumber_model === 'fine-tune' || isi?.sumber_model === 'llm' ? isi.sumber_model : 'llm'
     const alasanAi = typeof isi?.alasan === 'string' && isi.alasan.trim() !== ''
       ? isi.alasan
-      : `Kombinasi disusun untuk suasana ${labelSuasana(data.suasanaHati).toLowerCase()} dengan pedas tingkat ${data.tingkatPedas} dalam anggaran Rp${data.anggaran.toLocaleString('id-ID')}.`
+      : `Kombinasi disusun untuk suasana ${labelMood(data.mood).toLowerCase()} dengan pedas tingkat ${data.tingkatPedas} dalam anggaran Rp${data.anggaran.toLocaleString('id-ID')}.`
 
     const riwayatId = await catatRiwayat({
       ...pilihan,

@@ -9,7 +9,7 @@ import { useCartStore } from '@/features/cart/store/cart-store'
 import { useDaftarMenu } from '@/features/menu/hooks/useMenu'
 import { formatRupiah, formatRupiahFull } from '@/lib/currency'
 import { cn } from '@/lib/utils'
-import { labelSuasanaHati, pesanKodeAlasan, SUASANA_HATI } from '../lib/rekomendasi'
+import { labelMood, pesanKodeAlasan, MOOD } from '../lib/rekomendasi'
 import { rekomendasiSchema, type RekomendasiFormValues } from '../schemas/rekomendasi'
 import { mintaRekomendasi } from '../services/rekomendasi.service'
 import type { TanggapanRekomendasi } from '../types'
@@ -48,7 +48,7 @@ export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
     formState: { errors },
   } = useForm<RekomendasiFormValues>({
     resolver: zodResolver(rekomendasiSchema),
-    defaultValues: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 15000 },
+    defaultValues: { mood: 'biasa', tingkatPedas: 1, anggaran: 15000 },
   })
 
   const mutasi = useMutation({
@@ -56,7 +56,7 @@ export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
       mintaRekomendasi(
         {
           nomorMeja: nomorMeja || undefined,
-          suasanaHati: values.suasanaHati,
+          mood: values.mood,
           tingkatPedas: values.tingkatPedas as 0 | 1 | 2,
           anggaran: values.anggaran,
         },
@@ -106,18 +106,18 @@ export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
           </label>
           <select
             id="rekomendasi-suasana"
-            aria-invalid={errors.suasanaHati ? true : undefined}
-            aria-describedby={errors.suasanaHati ? 'rekomendasi-suasana-error' : undefined}
-            {...register('suasanaHati')}
-            className={cn(KELAS_SELECT, errors.suasanaHati && 'border-destructive')}
+            aria-invalid={errors.mood ? true : undefined}
+            aria-describedby={errors.mood ? 'rekomendasi-suasana-error' : undefined}
+            {...register('mood')}
+            className={cn(KELAS_SELECT, errors.mood && 'border-destructive')}
           >
-            {SUASANA_HATI.map((nilai) => (
+            {MOOD.map((nilai) => (
               <option key={nilai} value={nilai}>
-                {labelSuasanaHati(nilai)}
+                {labelMood(nilai)}
               </option>
             ))}
           </select>
-          <PesanError id="rekomendasi-suasana-error" pesan={errors.suasanaHati?.message} />
+          <PesanError id="rekomendasi-suasana-error" pesan={errors.mood?.message} />
         </div>
 
         <div className="flex flex-col gap-1.5">

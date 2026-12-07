@@ -78,7 +78,7 @@ CREATE TABLE riwayat_rekomendasi (
   id              BIGSERIAL PRIMARY KEY,
   nomor_meja      TEXT
                   CHECK (nomor_meja IS NULL OR nomor_meja ~ '^[A-Za-z0-9-]{1,10}$'),
-  suasana_hati    TEXT NOT NULL,                           -- daftar final menunggu AI
+  mood    TEXT NOT NULL,                           -- daftar final menunggu AI
   tingkat_pedas   SMALLINT NOT NULL
                   CHECK (tingkat_pedas BETWEEN 0 AND 2),
   anggaran        INTEGER NOT NULL

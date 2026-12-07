@@ -54,9 +54,9 @@ BEGIN
 END $$;
 
 -- Riwayat rekomendasi yang sah: berhasil dan gagal.
-INSERT INTO riwayat_rekomendasi (suasana_hati, tingkat_pedas, anggaran, hasil_menu_ids, total_harga, alasan, sumber_model)
-VALUES ('sedang', 1, 15000, '{L02,S07}', 7000, 'Uji', 'fine-tune');
-INSERT INTO riwayat_rekomendasi (suasana_hati, tingkat_pedas, anggaran, hasil_menu_ids, sumber_model, kode_alasan, latensi_ms)
+INSERT INTO riwayat_rekomendasi (mood, tingkat_pedas, anggaran, hasil_menu_ids, total_harga, alasan, sumber_model)
+VALUES ('biasa', 1, 15000, '{L02,S07}', 7000, 'Uji', 'fine-tune');
+INSERT INTO riwayat_rekomendasi (mood, tingkat_pedas, anggaran, hasil_menu_ids, sumber_model, kode_alasan, latensi_ms)
 VALUES ('sedih', 0, 2000, '{}', 'gagal', 'ANGGARAN_TERLALU_RENDAH', 8001);
 DO $$ BEGIN RAISE NOTICE 'PASS: riwayat berhasil dan gagal diterima'; END $$;
 

@@ -1,16 +1,17 @@
-import type { KodeAlasanRekomendasi, SuasanaHati } from '../types'
+import type { KodeAlasanRekomendasi, Mood } from '../types'
 
 /**
- * Daftar suasana hati sementara diambil dari contoh kontrak §9.
- * Tim AI akan menetapkan daftar final; cukup ganti konstanta ini bila sudah ada.
+ * Daftar mood kandidat dari dataset v4 (biasa/senang/capek/sedih/stres)
+ * dengan label dari config/kebijakan_mood.csv. Final menunggu K9/revisi dataset.
  */
-export const SUASANA_HATI = ['senang', 'sedang', 'capek', 'sedih'] as const satisfies readonly SuasanaHati[]
+export const MOOD = ['biasa', 'senang', 'capek', 'sedih', 'stres'] as const satisfies readonly Mood[]
 
-const LABEL_SUASANA: Record<SuasanaHati, string> = {
+const LABEL_MOOD: Record<Mood, string> = {
+  biasa: 'Biasa aja',
   senang: 'Senang',
-  sedang: 'Sedang',
   capek: 'Capek',
   sedih: 'Sedih',
+  stres: 'Stres',
 }
 
 const LABEL_PEDAS = ['Tidak pedas', 'Pedas sedang', 'Sangat pedas'] as const
@@ -22,8 +23,8 @@ const PESAN_GAGAL: Record<KodeAlasanRekomendasi, string> = {
   MENU_TIDAK_CUKUP: 'Menu yang tersedia sedang terbatas. Silakan pilih menu sendiri.',
 }
 
-export function labelSuasanaHati(nilai: SuasanaHati): string {
-  return LABEL_SUASANA[nilai]
+export function labelMood(nilai: Mood): string {
+  return LABEL_MOOD[nilai]
 }
 
 export function labelTingkatPedas(nilai: number): string {

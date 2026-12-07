@@ -83,5 +83,5 @@ PG_NETWORK=host npm run uji:api   # bila jaringan bridge Docker gagal (port 5432
 
 - Tahap 2 (Inti): selesai dan diuji terhadap PostgreSQL.
 - Lanjutan: selesai `DELETE /menu`, `PATCH`/`DELETE /pengeluaran`, `GET /rekap/menu-terlaris`, dan `GET /rekap/pola-jam` (Pelengkap).
-- Lanjutan, belum: rekomendasi AI (menunggu daftar `suasanaHati` final dari AI, K9) dan login JWT (menunggu keputusan kredensial).
+- Lanjutan, belum: rekomendasi AI (menunggu daftar `mood` final dari AI, K9) dan login JWT (menunggu keputusan kredensial).
 - Deployment (M3): belum.
