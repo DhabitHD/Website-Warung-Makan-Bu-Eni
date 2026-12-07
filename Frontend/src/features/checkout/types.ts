@@ -60,13 +60,13 @@ export interface OrderResult {
   dibayarPada?: string | null
 }
 
-/** Nilai `suasanaHati` yang dikirim ke `POST /api/v1/rekomendasi`. */
-export type SuasanaHati = 'senang' | 'sedang' | 'capek' | 'sedih'
+/** Nilai `mood` yang dikirim ke `POST /api/v1/rekomendasi` — kandidat dataset v4; final menunggu K9. */
+export type Mood = 'biasa' | 'senang' | 'capek' | 'sedih' | 'stres'
 
 /** Permintaan rekomendasi kombinasi menu (kontrak §6.1). */
 export interface RekomendasiPayload {
   nomorMeja?: string
-  suasanaHati: SuasanaHati
+  mood: Mood
   tingkatPedas: 0 | 1 | 2
   anggaran: number
 }

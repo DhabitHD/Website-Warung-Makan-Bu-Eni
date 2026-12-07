@@ -473,7 +473,7 @@ test('GET /pesanan/:id publik: ringkas tanpa nama & catatan; pemilik: lengkap', 
 
 // ===== POST /rekomendasi =====
 
-import { DAFTAR_SUASANA_HATI } from '../src/lib/rekomendasi'
+import { DAFTAR_MOOD } from '../src/lib/rekomendasi'
 
 async function serverAI(jawaban: unknown, jedaMs = 0): Promise<{ url: string; tutup: () => Promise<void> }> {
   const http = await import('node:http')
@@ -504,25 +504,25 @@ async function denganAI(baseURL: string | undefined, timeoutMs = 8000, uji: () =
 }
 
 /**
- * Mensimulasikan kondisi pasca-K9: daftar suasanaHati diisi sementara
+ * Mensimulasikan kondisi pasca-K9: daftar mood diisi sementara
  * (bukan daftar final AI) agar jalur dalam endpoint rekomendasi dapat
  * diuji. Produksi tetap terkunci sampai daftar final ditetapkan.
  */
 async function denganK9Turun(uji: () => Promise<void>): Promise<void> {
-  const asli = [...DAFTAR_SUASANA_HATI]
-  DAFTAR_SUASANA_HATI.push('senang', 'sedang', 'capek', 'sedih')
+  const asli = [...DAFTAR_MOOD]
+  DAFTAR_MOOD.push('biasa', 'senang', 'capek', 'sedih', 'stres')
   try {
     await uji()
   } finally {
-    DAFTAR_SUASANA_HATI.length = 0
-    for (const nilai of asli) DAFTAR_SUASANA_HATI.push(nilai)
+    DAFTAR_MOOD.length = 0
+    for (const nilai of asli) DAFTAR_MOOD.push(nilai)
   }
 }
 
 async function riwayatTerakhir() {
   const { dapatkanPool } = await import('../src/db/pool')
-  const { rows: [r] } = await dapatkanPool().query<{ sumber_model: string; kode_alasan: string | null; total_harga: number | null; suasana_hati: string; anggaran: number }>(
-    'SELECT sumber_model, kode_alasan, total_harga, suasana_hati, anggaran FROM riwayat_rekomendasi ORDER BY id DESC LIMIT 1',
+  const { rows: [r] } = await dapatkanPool().query<{ sumber_model: string; kode_alasan: string | null; total_harga: number | null; mood: string; anggaran: number }>(
+    'SELECT sumber_model, kode_alasan, total_harga, mood, anggaran FROM riwayat_rekomendasi ORDER BY id DESC LIMIT 1',
   )
   return r!
 }
@@ -530,7 +530,7 @@ async function riwayatTerakhir() {
 test('rekomendasi: K9 belum turun (AI tak dikonfigurasi) → 200 data null AI_TIDAK_TERSEDIA + riwayat gagal terekam', async () => {
   await denganAI(undefined, 8000, async () => {
     const r = await panggil('POST', '/rekomendasi', {
-      body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 20000 },
+      body: { mood: 'biasa', tingkatPedas: 1, anggaran: 20000 },
     })
     assert.equal(r.status, 200)
     assert.equal(r.json.data, null)
@@ -540,20 +540,20 @@ test('rekomendasi: K9 belum turun (AI tak dikonfigurasi) → 200 data null AI_TI
     const rj = await riwayatTerakhir()
     assert.equal(rj.sumber_model, 'gagal')
     assert.equal(rj.kode_alasan, 'AI_TIDAK_TERSEDIA')
-    assert.equal(rj.suasana_hati, 'sedang')
+    assert.equal(rj.mood, 'biasa')
     assert.equal(rj.anggaran, 20000)
   })
 })
 
 test('rekomendasi: masukan salah → 400 dengan rincian field', async () => {
   const pedas = await panggil('POST', '/rekomendasi', {
-    body: { suasanaHati: 'sedang', tingkatPedas: 5, anggaran: 15000 },
+    body: { mood: 'biasa', tingkatPedas: 5, anggaran: 15000 },
   })
   assert.equal(pedas.status, 400)
   assert.equal(pedas.json.galat.rincian[0].field, 'tingkatPedas')
 
   const anggaran = await panggil('POST', '/rekomendasi', {
-    body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: -1000 },
+    body: { mood: 'biasa', tingkatPedas: 1, anggaran: -1000 },
   })
   assert.equal(anggaran.status, 400)
   assert.equal(anggaran.json.galat.rincian[0].field, 'anggaran')
@@ -563,7 +563,7 @@ test('rekomendasi (simulasi K9 turun): anggaran di bawah menu termurah → ANGGA
   await denganK9Turun(async () => {
     await denganAI('http://127.0.0.1:1', 8000, async () => {
       const r = await panggil('POST', '/rekomendasi', {
-        body: { suasanaHati: 'sedih', tingkatPedas: 0, anggaran: 1000 },
+        body: { mood: 'sedih', tingkatPedas: 0, anggaran: 1000 },
       })
       assert.equal(r.status, 200)
       assert.equal(r.json.data, null)
@@ -581,7 +581,7 @@ test('rekomendasi (simulasi K9 turun): sayur habis semua → MENU_TIDAK_CUKUP; d
       try {
         assert.equal((await owner('PATCH', '/menu/S07', { tersedia: false })).status, 200)
         const r = await panggil('POST', '/rekomendasi', {
-          body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 15000 },
+          body: { mood: 'biasa', tingkatPedas: 1, anggaran: 15000 },
         })
         assert.equal(r.json.kodeAlasan, 'MENU_TIDAK_CUKUP')
       } finally {
@@ -597,7 +597,7 @@ test('rekomendasi (simulasi K9 turun): jawaban AI sah → sukses setelah pemerik
     await denganK9Turun(async () => {
       await denganAI(server.url, 8000, async () => {
         const r = await panggil('POST', '/rekomendasi', {
-          body: { nomorMeja: 'A01', suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 20000 },
+          body: { nomorMeja: 'A01', mood: 'biasa', tingkatPedas: 1, anggaran: 20000 },
         })
         assert.equal(r.status, 200)
         assert.notEqual(r.json.data, null)
@@ -626,7 +626,7 @@ test('rekomendasi (simulasi K9 turun): jawaban AI memuat menu tak dikenal → AI
     await denganK9Turun(async () => {
       await denganAI(server.url, 8000, async () => {
         const r = await panggil('POST', '/rekomendasi', {
-          body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 20000 },
+          body: { mood: 'biasa', tingkatPedas: 1, anggaran: 20000 },
         })
         assert.equal(r.status, 200)
         assert.equal(r.json.data, null)
@@ -646,7 +646,7 @@ test('rekomendasi (simulasi K9 turun): jawaban AI melebihi anggaran → AI_TIDAK
     await denganK9Turun(async () => {
       await denganAI(server.url, 8000, async () => {
         const r = await panggil('POST', '/rekomendasi', {
-          body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 15000 },
+          body: { mood: 'biasa', tingkatPedas: 1, anggaran: 15000 },
         })
         assert.equal(r.json.data, null)
         assert.equal(r.json.kodeAlasan, 'AI_TIDAK_TERSEDIA')
@@ -663,7 +663,7 @@ test('rekomendasi (simulasi K9 turun): AI lambat melewati batas waktu → AI_TID
     await denganK9Turun(async () => {
       await denganAI(server.url, 100, async () => {
         const r = await panggil('POST', '/rekomendasi', {
-          body: { suasanaHati: 'sedang', tingkatPedas: 1, anggaran: 20000 },
+          body: { mood: 'biasa', tingkatPedas: 1, anggaran: 20000 },
         })
         assert.equal(r.status, 200)
         assert.equal(r.json.data, null)

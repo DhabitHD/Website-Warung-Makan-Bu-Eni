@@ -74,16 +74,16 @@ SELECT uji_gagal($s$INSERT INTO pengeluaran (keterangan, nominal, tanggal)
   VALUES ('Tanpa tanggal', 1000, NULL)$s$, '23502', 'pengeluaran tanpa tanggal');
 
 -- riwayat_rekomendasi
-SELECT uji_gagal($s$INSERT INTO riwayat_rekomendasi (suasana_hati, tingkat_pedas, anggaran, hasil_menu_ids, total_harga, sumber_model, kode_alasan)
-  VALUES ('sedang', 1, 15000, '{L05}', 9500, 'gagal', 'AI_TIDAK_TERSEDIA')$s$, '23514', 'rekomendasi gagal tetapi punya hasil');
+SELECT uji_gagal($s$INSERT INTO riwayat_rekomendasi (mood, tingkat_pedas, anggaran, hasil_menu_ids, total_harga, sumber_model, kode_alasan)
+  VALUES ('biasa', 1, 15000, '{L05}', 9500, 'gagal', 'AI_TIDAK_TERSEDIA')$s$, '23514', 'rekomendasi gagal tetapi punya hasil');
 
-SELECT uji_gagal($s$INSERT INTO riwayat_rekomendasi (suasana_hati, tingkat_pedas, anggaran, hasil_menu_ids, total_harga, sumber_model)
-  VALUES ('sedang', 1, 15000, '{}', NULL, 'fine-tune')$s$, '23514', 'rekomendasi berhasil tanpa hasil');
+SELECT uji_gagal($s$INSERT INTO riwayat_rekomendasi (mood, tingkat_pedas, anggaran, hasil_menu_ids, total_harga, sumber_model)
+  VALUES ('biasa', 1, 15000, '{}', NULL, 'fine-tune')$s$, '23514', 'rekomendasi berhasil tanpa hasil');
 
-SELECT uji_gagal($s$INSERT INTO riwayat_rekomendasi (suasana_hati, tingkat_pedas, anggaran, hasil_menu_ids, sumber_model)
-  VALUES ('sedang', 3, 15000, '{L05}', 'fine-tune')$s$, '23514', 'tingkat pedas di luar 0-2');
+SELECT uji_gagal($s$INSERT INTO riwayat_rekomendasi (mood, tingkat_pedas, anggaran, hasil_menu_ids, sumber_model)
+  VALUES ('biasa', 3, 15000, '{L05}', 'fine-tune')$s$, '23514', 'tingkat pedas di luar 0-2');
 
-SELECT uji_gagal($s$INSERT INTO riwayat_rekomendasi (suasana_hati, tingkat_pedas, anggaran, hasil_menu_ids, total_harga, sumber_model)
-  VALUES ('sedang', 1, 0, '{L05}', 9500, 'fine-tune')$s$, '23514', 'anggaran nol');
+SELECT uji_gagal($s$INSERT INTO riwayat_rekomendasi (mood, tingkat_pedas, anggaran, hasil_menu_ids, total_harga, sumber_model)
+  VALUES ('biasa', 1, 0, '{L05}', 9500, 'fine-tune')$s$, '23514', 'anggaran nol');
 
 ROLLBACK;

@@ -125,7 +125,7 @@
 
 ```
 ┌──────────────────────────────┐
-│ Cocok untuk suasana sedang   │  ← alasan (dari server)
+│ Cocok untuk suasana biasa    │  ← alasan (dari server)
 │ dengan pedas tingkat 1       │
 ├──────────────────────────────┤
 │ Tempe Garit        Rp2.000   │
@@ -483,7 +483,7 @@ Daftar pesanan berstatus `selesai` dan `batal`, urut terbaru. Filter tanggal. Ko
 |---|---|
 | K1 | cara login pemilik (token statis atau login) |
 | K8 | `keteranganRasa` tampil di kartu |
-| K9 | `porsi` tampil; daftar `suasanaHati` untuk panel rekomendasi |
+| K9 | `porsi` tampil; daftar `mood` untuk panel rekomendasi (kandidat dataset v4) |
 | K11 | ~~`nomorMeja` wajib atau opsional~~ — **ditutup**: wajib (K4, 3 Des) |
 | K13 | pola jam (Pelengkap) di dashboard |
 | K14 | batas jumlah 1–50 di stepper |

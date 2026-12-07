@@ -1,7 +1,7 @@
 import { apakahTersedia } from '@/features/menu/lib/ketersediaan'
 import { formatRupiahFull } from '@/lib/currency'
 import type { MenuItem } from '@/types/menu'
-import { labelSuasanaHati, labelTingkatPedas } from '../lib/rekomendasi'
+import { labelMood, labelTingkatPedas } from '../lib/rekomendasi'
 import type {
   ItemRekomendasi,
   KodeAlasanRekomendasi,
@@ -72,7 +72,7 @@ export async function mintaRekomendasi(
       riwayatId: 0,
       items,
       totalHarga,
-      alasan: `Cocok untuk suasana ${labelSuasanaHati(payload.suasanaHati).toLowerCase()} dengan ${labelTingkatPedas(payload.tingkatPedas).toLowerCase()} dan anggaran ${formatRupiahFull(payload.anggaran)}.`,
+      alasan: `Cocok untuk suasana ${labelMood(payload.mood).toLowerCase()} dengan ${labelTingkatPedas(payload.tingkatPedas).toLowerCase()} dan anggaran ${formatRupiahFull(payload.anggaran)}.`,
       sumberModel: 'fine-tune',
     },
   }

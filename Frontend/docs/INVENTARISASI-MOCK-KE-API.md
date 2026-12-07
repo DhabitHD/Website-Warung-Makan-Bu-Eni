@@ -85,6 +85,6 @@ Kode yang perlu ditangani UI: `MASUKAN_TIDAK_SAH`, `MENU_HABIS`, `HARGA_BERUBAH`
 
 - `src/services/` dan `.env.example` milik Lead — koordinasikan sebelum mengubah lebih lanjut.
 - Login masih mock (`useAuthStore`); swap ke `POST /auth/login` butuh persetujuan Lead.
-- Daftar final `suasanaHati` dari tim AI sebelum form rekomendasi dibuat.
+- Daftar final `mood` dari tim AI sebelum form rekomendasi dibuat (penamaan disetujui Rifqi, 6 Des).
 - Bila rekomendasi ingin dipindah ke halaman tersendiri, rute baru di `src/routes/` perlu koordinasi dengan Lead.
 - URL backend produksi dan mekanisme token untuk endpoint pemilik (sekarang token statis `VITE_PEMILIK_TOKEN`).

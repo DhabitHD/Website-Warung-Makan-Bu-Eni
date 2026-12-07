@@ -97,7 +97,7 @@ Express mengubah `snake_case` (DB) menjadi `camelCase` (JSON). Frontend hanya me
 | `status` pesanan | `masuk`, `diproses`, `selesai`, `batal` |
 | `pembayaran` | `belum`, `dibayar` |
 | `tingkatPedas` | `0`, `1`, `2` |
-| `suasanaHati` | **menunggu daftar final dari AI** (bagian 11) |
+| `mood` | **menunggu daftar final dari AI** (bagian 11) — penamaan `mood` disetujui Rifqi, 6 Des 2026 |
 | `sumberModel` | `fine-tune`, `llm`, `gagal` |
 | `kodeAlasan` | `AI_TIDAK_TERSEDIA`, `ANGGARAN_TERLALU_RENDAH`, `MENU_TIDAK_CUKUP` |
 
@@ -389,7 +389,7 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
 
 ## 6. Rekomendasi kombinasi (integrasi AI, Lanjutan)
 
-> **Status:** endpoint **sudah diterapkan** — validasi, pemeriksaan ulang harga/ketersediaan/anggaran, riwayat, timeout, dan fallback `kodeAlasan` berjalan. **Aktivasi menunggu K9**: daftar final `suasanaHati` diisi di `Backend/src/lib/rekomendasi.ts` (satu-satunya berkas yang perlu diubah); selama kosong, endpoint membalas `AI_TIDAK_TERSEDIA` dan mencatat setiap percobaan.
+> **Status:** endpoint **sudah diterapkan** — validasi, pemeriksaan ulang harga/ketersediaan/anggaran, riwayat, timeout, dan fallback `kodeAlasan` berjalan. **Aktivasi menunggu K9**: daftar final `mood` diisi di `Backend/src/lib/rekomendasi.ts` (satu-satunya berkas yang perlu diubah); selama kosong, endpoint membalas `AI_TIDAK_TERSEDIA` dan mencatat setiap percobaan.
 
 ### 6.1 `POST /rekomendasi`
 
@@ -397,13 +397,13 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
 // permintaan
 {
   "nomorMeja": "A01",         // opsional di sini (keputusan wajib berlaku untuk POST /pesanan)
-  "suasanaHati": "sedang",    // nilai final menunggu AI (bagian 11)
+  "mood": "sedang",    // nilai final menunggu AI (bagian 11)
   "tingkatPedas": 1,          // 0 | 1 | 2
   "anggaran": 15000           // bilangan bulat Rupiah
 }
 ```
 
-**Validasi (`400 MASUKAN_TIDAK_SAH`):** `suasanaHati` di luar daftar, `tingkatPedas` di luar 0–2, `anggaran` ≤ 0 atau bukan bilangan bulat. Semua galat dikembalikan dalam `rincian`.
+**Validasi (`400 MASUKAN_TIDAK_SAH`):** `mood` di luar daftar, `tingkatPedas` di luar 0–2, `anggaran` ≤ 0 atau bukan bilangan bulat. Semua galat dikembalikan dalam `rincian`.
 
 **Berhasil (`200`):**
 
@@ -416,7 +416,7 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
       { "menuId": "S07", "nama": "Sop Bening", "harga": 5000, "kategori": "sayur" }
     ],
     "totalHarga": 7000,       // dihitung ulang server dari harga PostgreSQL
-    "alasan": "Cocok untuk suasana sedang dengan pedas tingkat 1 dan anggaran Rp15.000.",
+    "alasan": "Cocok untuk suasana biasa dengan pedas tingkat 1 dan anggaran Rp15.000.",
     "sumberModel": "fine-tune"
   }
 }
@@ -439,7 +439,7 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
 | `MENU_TIDAK_CUKUP` | menu tersedia tidak cukup untuk membentuk kombinasi lauk dan sayur | "Menu yang tersedia sedang terbatas. Silakan pilih menu sendiri." |
 
 ### 6.2 Aturan server (wajib)
-1. Express meneruskan `suasanaHati`, `tingkatPedas`, `anggaran`, dan daftar menu **yang tersedia** ke FastAPI.
+1. Express meneruskan `mood`, `tingkat_pedas`, `anggaran_rp` (penamaan dataset), dan daftar menu **yang tersedia** ke FastAPI.
 2. Hasil FastAPI **diperiksa ulang** di Express: harga dari PostgreSQL, menu `tersedia = false` dibuang, total ≤ anggaran, dan tingkat pedas sesuai. Hasil yang gagal pemeriksaan diperlakukan sebagai `AI_TIDAK_TERSEDIA`.
 3. **Setiap percobaan** dicatat ke `riwayat_rekomendasi`, termasuk yang gagal (`sumberModel = gagal` dengan `kodeAlasan`). Ini yang membuat uji "periksa riwayatnya di PostgreSQL" bisa dibuktikan.
 4. Timeout diatur lewat env `AI_TIMEOUT_MS` (usulan 8000). Galat jaringan dan timeout diperlakukan sama.
@@ -480,7 +480,7 @@ Respons login di tahap Lanjutan:
 
 ## 9. Contoh masukan rekomendasi (bahan tim AI)
 
-| suasanaHati | tingkatPedas | anggaran | Yang diuji |
+| mood | tingkatPedas | anggaran | Yang diuji |
 |---|---|---|---|
 | senang | 0 | 10000 | anggaran standar |
 | sedang | 1 | 15000 | anggaran standar |
@@ -493,7 +493,7 @@ Respons login di tahap Lanjutan:
 | sedang | 1 | 15000 | seluruh menu habis → `AI_TIDAK_TERSEDIA` atau `MENU_TIDAK_CUKUP` |
 | sedang | 1 | 15000 | AI dimatikan → `AI_TIDAK_TERSEDIA`, pemesanan manual tetap jalan |
 
-Nilai `suasanaHati` di atas adalah contoh. Gantilah dengan daftar final dari AI.
+Nilai `mood` di atas mengikuti dataset v4 — final ditetapkan tim AI.
 
 ---
 
@@ -520,7 +520,7 @@ Pertanyaan DS yang belum dijawab:
 |---|---|---|---|
 | 1 | Autentikasi | **Token statis di Inti**, login sungguhan di Lanjutan (bagian 7) | Dhabit + Arya |
 | 2 | Nama field JSON | **camelCase** | Dhabit + Arya |
-| 3 | Daftar `suasanaHati` | Minimal 5 nilai, dibuat AI dari data DS | Rifki + Wildan |
+| 3 | Daftar `mood` | Kandidat dataset v4: biasa/senang/capek/sedih/stres; final dari AI | Rifki + Wildan |
 | 4 | Format id pesanan | **`BE-0001`** dari sekuens server | Dhabit + Arya |
 | 5 | Batas jumlah per item | **1–50** | Arya |
 | 6 | Pagination | Tidak perlu di MVP | Dhabit + Galih |

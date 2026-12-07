@@ -173,7 +173,7 @@ CREATE TABLE riwayat_rekomendasi (
   id              BIGSERIAL PRIMARY KEY,
   nomor_meja      TEXT
                   CHECK (nomor_meja IS NULL OR nomor_meja ~ '^[A-Za-z0-9-]{1,10}$'),
-  suasana_hati    TEXT NOT NULL,                           -- daftar final menunggu AI
+  mood    TEXT NOT NULL,                           -- daftar final menunggu AI
   tingkat_pedas   SMALLINT NOT NULL
                   CHECK (tingkat_pedas BETWEEN 0 AND 2),
   anggaran        INTEGER NOT NULL
@@ -430,7 +430,7 @@ ORDER BY jam;
 | 4 | Nama kolom `data_uji` atau `is_test` | **`data_uji`** (konsisten dengan istilah plan) | Dhabit + Galih |
 | 5 | Basis tanggal pemasukan | **`dibayar_pada`** | Galih + Mohammad Thalib |
 | 6 | Kolom `id_permintaan` | **Disetujui** (kunci cegah ganda) | Dhabit + Arya |
-| 7 | Nilai `suasana_hati` | Menunggu daftar final AI | Rifki + Wildan |
+| 7 | Nilai `mood` | Menunggu daftar final AI (kandidat dataset v4: biasa/senang/capek/sedih/stres) | Rifki + Wildan |
 | 8 | Batas jumlah item (50) | Disetujui | Arya |
 | 9 | `nomor_meja` wajib | **Disetujui 3 Des 2026** (K4): `NOT NULL`. Basis data pengembangan yang sudah terpasang perlu `ALTER TABLE pesanan ALTER COLUMN nomor_meja SET NOT NULL;` | Dhabit + Arya |
 | 10 | Autentikasi pemilik di Inti | **Token statis** dari env, login sungguhan di Lanjutan (kontrak bagian 7) | Dhabit + Arya |
