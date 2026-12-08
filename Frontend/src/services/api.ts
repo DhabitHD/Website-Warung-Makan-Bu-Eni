@@ -102,6 +102,14 @@ export async function minta<T>(jalur: string, opsi: RequestInit = {}): Promise<T
 
   if (!respons.ok) {
     const galat = ekstrakGalat(isi)
+    // Sesi login kedaluwarsa (401 pada endpoint pemilik) → keluar otomatis dan
+    // alihkan ke halaman login. 401 pada /auth/login adalah sandi salah — jangan
+    // dikacaukan dengan sesi berakhir.
+    if (respons.status === 401 && !jalur.startsWith('/auth/')) {
+      useAuthStore.getState().keluar()
+      window.location.assign('/admin/login')
+    }
+
     throw new GalatApi(
       respons.status,
       galat?.kode ?? 'SERVER',
