@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Send } from 'lucide-react'
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import type { CartItem } from '@/types/cart'
 import { KUNCI_PESANAN } from '../hooks/usePesanan'
 import { checkoutSchema, type CheckoutFormValues } from '../schemas/checkout'
+import { GalatApi } from '@/services/api'
 import { pesanGalatValidasi } from '../schemas/order'
 import { kirimPesanan } from '../services/order.service'
 
@@ -35,9 +36,11 @@ function PesanError({ id, pesan }: { id: string; pesan?: string }) {
 export function CheckoutForm({ items, nomorMejaAwal }: CheckoutFormProps) {
   const navigate = useNavigate()
   const kosongkan = useCartStore((state) => state.kosongkan)
+  const perbaruiHarga = useCartStore((state) => state.perbaruiHarga)
   const queryClient = useQueryClient()
   // Satu id untuk seluruh percobaan checkout; dipakai server untuk mencegah pesanan ganda.
   const idPermintaanRef = useRef('')
+  const [pesanHargaBerubah, setPesanHargaBerubah] = useState<string | null>(null)
 
   const {
     register,
@@ -59,7 +62,11 @@ export function CheckoutForm({ items, nomorMejaAwal }: CheckoutFormProps) {
         nama: values.nama,
         nomorMeja: values.nomorMeja,
         catatan: values.catatan || undefined,
-        items: items.map((item) => ({ menuId: item.itemId, jumlah: item.jumlah })),
+        items: items.map((item) => ({
+          menuId: item.itemId,
+          jumlah: item.jumlah,
+          hargaDiharapkan: item.harga,
+        })),
       })
     },
     onSuccess: (pesanan) => {
@@ -67,12 +74,40 @@ export function CheckoutForm({ items, nomorMejaAwal }: CheckoutFormProps) {
       void queryClient.invalidateQueries({ queryKey: KUNCI_PESANAN })
       navigate('/order-success', { replace: true, state: { pesanan } })
     },
+    onError: (error) => {
+      if (error instanceof GalatApi && error.kode === 'HARGA_BERUBAH') {
+        // Harga berubah di server: perbarui salinan harga di keranjang lalu
+        // minta pembeli memeriksa dan mengirim lagi (KONTRAK-API §4.3).
+        for (const rincian of error.rincian ?? []) {
+          const menuId = (rincian as { menuId?: unknown }).menuId
+          const hargaTerkini = (rincian as { hargaTerkini?: unknown }).hargaTerkini
+          if (typeof menuId === 'string' && typeof hargaTerkini === 'number') {
+            perbaruiHarga(menuId, hargaTerkini)
+          }
+        }
+        setPesanHargaBerubah(
+          'Ada harga yang berubah. Keranjang sudah diperbarui — periksa lalu kirim lagi.',
+        )
+        return
+      }
+      setPesanHargaBerubah(null)
+    },
   })
 
   const onSubmit = handleSubmit((values) => mutasi.mutate(values))
 
   return (
-    <form
+    <>
+      {pesanHargaBerubah && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm font-medium text-accent"
+        >
+          {pesanHargaBerubah}
+        </p>
+      )}
+
+      <form
       onSubmit={onSubmit}
       noValidate
       aria-labelledby="judul-data-pemesan"
@@ -184,5 +219,6 @@ export function CheckoutForm({ items, nomorMejaAwal }: CheckoutFormProps) {
         Pembayaran dilakukan langsung di kasir warung.
       </p>
     </form>
+    </>
   )
 }

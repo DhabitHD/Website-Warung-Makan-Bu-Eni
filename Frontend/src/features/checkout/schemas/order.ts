@@ -30,6 +30,8 @@ export const orderPayloadSchema = z.object({
           .int('Jumlah harus bilangan bulat.')
           .min(1, 'Jumlah minimal 1.')
           .max(50, 'Jumlah maksimal 50.'),
+        // Salinan harga saat masuk keranjang — server membandingkan dengan harga DB.
+        hargaDiharapkan: z.number().int('Harga harus bilangan bulat.').min(0).optional(),
       }),
     )
     .min(1, 'Keranjang masih kosong. Tambahkan menu dulu, ya.'),
