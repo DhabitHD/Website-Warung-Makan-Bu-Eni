@@ -12,6 +12,8 @@ import { AdminOverviewPage } from '@/pages/admin/AdminOverviewPage'
 import { AdminOrdersPage } from '@/pages/admin/AdminOrdersPage'
 import { AdminOrderDetailPage } from '@/pages/admin/AdminOrderDetailPage'
 import { AdminHistoryPage } from '@/pages/admin/AdminHistoryPage'
+import { AdminKeuanganPage } from '@/pages/admin/AdminKeuanganPage'
+import { AdminPengeluaranFormPage } from '@/pages/admin/AdminPengeluaranFormPage'
 
 /**
  * Routing aplikasi.
@@ -40,6 +42,9 @@ export const router = createBrowserRouter([
       { path: 'pesanan', element: <AdminOrdersPage /> },
       { path: 'pesanan/:id', element: <AdminOrderDetailPage /> },
       { path: 'riwayat', element: <AdminHistoryPage /> },
+      { path: 'keuangan', element: <AdminKeuanganPage /> },
+      { path: 'pengeluaran/baru', element: <AdminPengeluaranFormPage /> },
+      { path: 'pengeluaran/:id/edit', element: <AdminPengeluaranFormPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/menu" replace /> },
