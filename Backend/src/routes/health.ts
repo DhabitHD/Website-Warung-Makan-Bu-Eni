@@ -16,7 +16,10 @@ ruteHealth.get('/', async (_req, res) => {
   try {
     await dapatkanPool().query('SELECT 1')
     res.status(200).json({ status: 'ok', database: 'ok' })
-  } catch {
+  } catch (galat) {
+    // Pesan galat koneksi dicatat agar dapat diperiksa di log runtime
+    // (Vercel/lokal) tanpa membuka rahasia.
+    console.error('[health] koneksi database gagal:', (galat as Error).message)
     res.status(503).json({ status: 'gagal', database: 'gagal' })
   }
 })

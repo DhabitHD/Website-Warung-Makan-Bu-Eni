@@ -8,18 +8,24 @@ export function dapatkanPool(): Pool {
   if (!env.DATABASE_URL) {
     throw new GalatApi(500, 'SERVER', 'Database belum dikonfigurasi.')
   }
-  // Supabase (hosting produksi) mewajibkan TLS, tetapi rantai sertifikat
-  // pooler-nya tidak tersambung ke CA milik Node sehingga verifikasi default
-  // gagal ("self-signed certificate in certificate chain"). Enkripsi tetap
-  // aktif; hanya verifikasi CA yang dilonggarkan. Koneksi lokal (localhost)
-  // tanpa TLS tidak terpengaruh.
-  const hostLokal = ['localhost', '127.0.0.1', '::1'].includes(
-    new URL(env.DATABASE_URL).hostname,
-  )
+  const tautan = new URL(env.DATABASE_URL)
+  const hostLokal = ['localhost', '127.0.0.1', '::1'].includes(tautan.hostname)
+
+  if (hostLokal) {
+    pool ??= new Pool({ connectionString: env.DATABASE_URL, max: 10 })
+    return pool
+  }
+
+  // Supabase pooler: TLS wajib, tetapi rantai sertifikatnya tidak tersambung
+  // ke CA milik Node ("self-signed certificate in certificate chain").
+  // pg-connection-string menganggap sslmode=require sebagai verifikasi penuh
+  // dan hasil parse URL itu MENIMPA objek ssl eksplisit — karena itu sslmode
+  // dilepas dari URL dan TLS "enkripsi saja" ditetapkan lewat objek ssl.
+  tautan.searchParams.delete('sslmode')
   pool ??= new Pool({
-    connectionString: env.DATABASE_URL,
+    connectionString: tautan.toString(),
     max: 10,
-    ...(hostLokal ? {} : { ssl: { rejectUnauthorized: false } }),
+    ssl: { rejectUnauthorized: false },
   })
   return pool
 }
