@@ -29,6 +29,7 @@ export function AdminOverviewPage() {
   const polaJam = usePolaJam(opsiPeriode)
 
   const tinggiMaksimal = Math.max(1, ...(polaJam.data ?? []).map((x) => x.jumlahPesanan))
+  const TINGGI_BATANG_PX = 120
 
   const ringkasan = useMemo(() => {
     const hariIni = pesanan.filter(
@@ -165,7 +166,7 @@ export function AdminOverviewPage() {
                       <span className="font-medium text-ink">{item.nama}</span>
                     </span>
                     <span className="shrink-0 text-muted-foreground">
-                      {item.jumlahTerjual} porsi · Rp{formatRupiahFull(item.omzet)}
+                      {item.jumlahTerjual} porsi · {formatRupiahFull(item.omzet)}
                     </span>
                   </li>
                 ))}
@@ -186,13 +187,20 @@ export function AdminOverviewPage() {
                 Belum ada pesanan dalam periode ini.
               </p>
             ) : (
-              <div className="mt-4 flex h-40 items-end gap-2">
+              <div className="mt-6 flex items-end gap-3">
                 {(polaJam.data ?? []).map((item) => (
                   <div key={item.jam} className="flex flex-1 flex-col items-center gap-1">
-                    <span className="text-[0.65rem] text-muted-foreground">{item.jumlahPesanan}</span>
+                    <span className="text-[0.65rem] text-muted-foreground">
+                      {item.jumlahPesanan}
+                    </span>
                     <div
-                      className="w-full rounded-t-md bg-brand/80"
-                      style={{ height: `${(item.jumlahPesanan / tinggiMaksimal) * 100}%` }}
+                      className="w-full max-w-16 rounded-t-md bg-brand/80"
+                      style={{
+                        height: `${Math.max(
+                          4,
+                          Math.round((item.jumlahPesanan / tinggiMaksimal) * TINGGI_BATANG_PX),
+                        )}px`,
+                      }}
                       aria-hidden="true"
                     />
                     <span className="text-[0.65rem] text-muted-foreground">{item.jam}</span>

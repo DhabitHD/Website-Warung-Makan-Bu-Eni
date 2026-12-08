@@ -168,7 +168,7 @@ export function AdminKeuanganPage() {
                         </td>
                         <td className="px-4 py-3 font-medium text-ink">{item.keterangan}</td>
                         <td className="px-4 py-3 text-right font-medium whitespace-nowrap text-ink">
-                          Rp{formatRupiahFull(item.nominal)}
+                          {formatRupiahFull(item.nominal)}
                         </td>
                         <td className="px-4 py-3 text-right">
                           {idHapus === item.id ? (
