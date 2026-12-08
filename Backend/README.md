@@ -31,6 +31,15 @@ src/
 └── server.ts            # titik masuk server
 ```
 
+## Deployment
+
+Backend berjalan sebagai fungsi serverless Vercel:
+
+- Perekat: `api/index.ts` mengekspos `buatAplikasi()` dari `src/app.ts`; `vercel.json` mengarahkan `/api/(.*)` ke fungsi tersebut dan menetapkan `outputDirectory: public` (Build Engine Vercel menuntut direktori statis).
+- Produksi: `https://wmbe-backend.vercel.app` (health: `/api/v1/health`).
+- Database produksi: Supabase — koneksi memakai *transaction pooler* (port 6543). `src/db/pool.ts` melepas `sslmode` dari URL dan menetapkan TLS lewat objek `ssl` (rantai sertifikat pooler tidak terverifikasi CA Node).
+- Deploy ulang: `npx vercel --prod` (manual, tanpa auto-deploy).
+
 ## Dokumen
 
 - [`docs/SKEMA-POSTGRESQL.md`](docs/SKEMA-POSTGRESQL.md) — rancangan tabel (menu, pesanan, item, pengeluaran, riwayat rekomendasi)
@@ -51,8 +60,11 @@ src/
 | GET | `/api/v1/rekap?dari=&sampai=` | pemilik |
 | GET | `/api/v1/rekap/menu-terlaris?dari=&sampai=&limit=` | pemilik (limit 1–20, default 5) |
 | GET | `/api/v1/rekap/pola-jam?dari=&sampai=` | pemilik (Pelengkap) |
+| POST | `/api/v1/auth/login` | publik. Mengembalikan JWT (masa berlaku 12 jam) |
+| POST | `/api/v1/rekomendasi` | publik. `data:null` + `kodeAlasan` selama `mood` final belum aktif (K9) |
+| GET | `/api/v1/pesanan/:id` | publik (bentuk ringkas — tanpa `nama` & `catatan`) atau pemilik dengan token |
 
-Pemilik memakai `Authorization: Bearer <PEMILIK_TOKEN>`. Bila `PEMILIK_TOKEN` kosong, semua akses pemilik ditolak.
+Endpoint pemilik memakai `Authorization: Bearer <JWT>` dari `POST /auth/login` (K1-Lanjutan). `PEMILIK_TOKEN` statis hanya untuk demo lokal; di produksi **jangan diset** dan `VITE_PEMILIK_TOKEN` di frontend wajib kosong.
 
 ## Database
 
@@ -71,7 +83,7 @@ PG_NETWORK=host npm run uji:api   # bila jaringan bridge Docker gagal (port 5432
 ./db/test.sh                      # skema saja, 47 kasus (lihat db/README.md)
 ```
 
-`uji:api` menjalankan 39 uji API dan 7 uji unit. Hasil dan batas ujinya ada di `docs/SKEMA-POSTGRESQL.md` Lampiran A.4.
+`uji:api` menjalankan 49 uji API + unit (termasuk login JWT dan peta pelanggaran `CHECK` → `409 KONFLIK`). `./db/test.sh` menjalankan 47 kasus skema. Hasil dan batas ujinya ada di `docs/SKEMA-POSTGRESQL.md` Lampiran A.4.
 
 ## Keputusan yang diambil di kode
 
@@ -83,5 +95,6 @@ PG_NETWORK=host npm run uji:api   # bila jaringan bridge Docker gagal (port 5432
 
 - Tahap 2 (Inti): selesai dan diuji terhadap PostgreSQL.
 - Lanjutan: selesai `DELETE /menu`, `PATCH`/`DELETE /pengeluaran`, `GET /rekap/menu-terlaris`, dan `GET /rekap/pola-jam` (Pelengkap).
-- Lanjutan, belum: rekomendasi AI (menunggu daftar `mood` final dari AI, K9) dan login JWT (menunggu keputusan kredensial).
-- Deployment (M3): belum.
+- Lanjutan: katalog resmi 18 menu, login JWT (`POST /auth/login`), pengeluaran lengkap (ubah/hapus), rekap menu terlaris & pola jam.
+- Rekomendasi AI: endpoint **sudah berjalan** (validasi, cek ulang harga/ketersediaan, riwayat, fallback `AI_TIDAK_TERSEDIA`); aktivasi menunggu daftar final `mood` (K9) di `src/lib/rekomendasi.ts`.
+- Deployment (M3): **live tes deploy** di Vercel + Supabase — lihat bagian Deployment.

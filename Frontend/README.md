@@ -46,6 +46,15 @@ Buat ulang dengan alamat tujuan yang diinginkan:
 ./scripts/buat-qr-meja.sh https://domain-demo     # setelah deploy
 ```
 
+## Deployment
+
+- **Frontend produksi (tes deploy):** https://wmbe-frontend.vercel.app — menyajikan cabang `develop`; deploy resmi menyusul setelah promosi `main`.
+- **Backend produksi:** https://wmbe-backend.vercel.app/api/v1 (health: `/api/v1/health`).
+- `VITE_API_URL` diisi URL backend produksi **sebelum build** (nilai Vite di-*bake* saat build). `VITE_PEMILIK_TOKEN` dan `VITE_DEMO_*` **wajib kosong** di deployment publik.
+- `vercel.json` berisi *rewrite* SPA ke `index.html` — tanpa itu URL dalam seperti `/admin/login` menghasilkan 404.
+- Deploy bersifat **manual** (akun Vercel khusus, tanpa integrasi GitHub): `npx vercel --prod` dari folder ini.
+- Konfigurasi lengkap & masalah umum: `Dokumen/PANDUAN DEPLOYMENT.md` (lokal).
+
 ## Teknologi
 
 React · Vite · TypeScript · Tailwind CSS · shadcn/ui · React Router DOM · Zustand · TanStack Query · React Hook Form · Zod · Lucide React
@@ -72,8 +81,8 @@ src/
 | 1 | Project setup | ✅ |
 | 2 | Design system & fondasi | ✅ |
 | 3 | Fitur halaman menu | ✅ |
-| 4 | Integrasi API | 🔶 menu, pesanan, dan login sudah; rekomendasi menyusul |
-| 5 | Testing & deployment | 🔶 uji API & tampilan tercatat di [`docs/HASIL-UJI.md`](docs/HASIL-UJI.md); deploy menyusul |
+| 4 | Integrasi API | ✅ menu, pesanan, login JWT, rekomendasi (`POST /rekomendasi`; hasil nyata menunggu K9), rekap & pengeluaran |
+| 5 | Testing & deployment | ✅ 47 kasus skema + 49 API/unit lulus; **tes deploy live** di Vercel (lihat bagian Deployment) |
 
 ### Fase 2 — Admin Dashboard
 
