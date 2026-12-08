@@ -68,8 +68,14 @@ function pesanRincian(rincian: unknown[] | undefined): string | undefined {
   return undefined
 }
 
-/** Panggil endpoint API dan kembalikan isi `data`. */
-export async function minta<T>(jalur: string, opsi: RequestInit = {}): Promise<T> {
+/**
+ * Kirim permintaan ke API dan kembalikan isi JSON mentah beserta statusnya.
+ * Penanganan galat jaringan/sesi/logika terpusat di sini.
+ */
+async function mintaMentah(
+  jalur: string,
+  opsi: RequestInit = {},
+): Promise<{ isi: unknown; status: number }> {
   const headers = new Headers(opsi.headers)
   if (opsi.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -118,8 +124,24 @@ export async function minta<T>(jalur: string, opsi: RequestInit = {}): Promise<T
     )
   }
 
+  return { isi, status: respons.status }
+}
+
+/**
+ * Panggil endpoint API dan kembalikan isi respons **utuh** (termasuk `data`
+ * serta field sejajar seperti `kodeAlasan` pada `POST /rekomendasi`).
+ */
+export async function mintaPenuh<T>(jalur: string, opsi: RequestInit = {}): Promise<T> {
+  const { isi } = await mintaMentah(jalur, opsi)
+  return isi as T
+}
+
+/** Panggil endpoint API dan kembalikan isi `data`. */
+export async function minta<T>(jalur: string, opsi: RequestInit = {}): Promise<T> {
+  const { isi, status } = await mintaMentah(jalur, opsi)
+
   if (typeof isi !== 'object' || isi === null || !('data' in isi)) {
-    throw new GalatApi(respons.status, 'SERVER', 'Respons server tidak dikenali.')
+    throw new GalatApi(status, 'SERVER', 'Respons server tidak dikenali.')
   }
 
   return (isi as { data: T }).data

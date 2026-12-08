@@ -53,15 +53,12 @@ export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
 
   const mutasi = useMutation({
     mutationFn: (values: RekomendasiFormValues) =>
-      mintaRekomendasi(
-        {
-          nomorMeja: nomorMeja || undefined,
-          mood: values.mood,
-          tingkatPedas: values.tingkatPedas as 0 | 1 | 2,
-          anggaran: values.anggaran,
-        },
-        menu,
-      ),
+      mintaRekomendasi({
+        nomorMeja: nomorMeja || undefined,
+        mood: values.mood,
+        tingkatPedas: values.tingkatPedas as 0 | 1 | 2,
+        anggaran: values.anggaran,
+      }),
     onSuccess: () => setDitambahkan([]),
   })
 
