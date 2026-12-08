@@ -8,7 +8,19 @@ export function dapatkanPool(): Pool {
   if (!env.DATABASE_URL) {
     throw new GalatApi(500, 'SERVER', 'Database belum dikonfigurasi.')
   }
-  pool ??= new Pool({ connectionString: env.DATABASE_URL, max: 10 })
+  // Supabase (hosting produksi) mewajibkan TLS, tetapi rantai sertifikat
+  // pooler-nya tidak tersambung ke CA milik Node sehingga verifikasi default
+  // gagal ("self-signed certificate in certificate chain"). Enkripsi tetap
+  // aktif; hanya verifikasi CA yang dilonggarkan. Koneksi lokal (localhost)
+  // tanpa TLS tidak terpengaruh.
+  const hostLokal = ['localhost', '127.0.0.1', '::1'].includes(
+    new URL(env.DATABASE_URL).hostname,
+  )
+  pool ??= new Pool({
+    connectionString: env.DATABASE_URL,
+    max: 10,
+    ...(hostLokal ? {} : { ssl: { rejectUnauthorized: false } }),
+  })
   return pool
 }
 
