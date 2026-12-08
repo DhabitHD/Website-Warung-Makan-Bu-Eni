@@ -56,7 +56,8 @@ export function useDaftarPengeluaran(dari?: string, sampai?: string) {
   })
 }
 
-function gunakanSegarkan() {
+/** Membuat fungsi penyegar: membatalkan cache rekap & pengeluaran setelah mutasi. */
+function useSegarkanKeuangan() {
   const queryClient = useQueryClient()
   return () => {
     queryClient.invalidateQueries({ queryKey: KUNCI_PENGELUARAN })
@@ -66,7 +67,7 @@ function gunakanSegarkan() {
 
 /** Catat pengeluaran baru, lalu segarkan daftar & rekap. */
 export function useSimpanPengeluaran(opsi: { selesai?: () => void; galat?: (error: unknown) => void } = {}) {
-  const segarkan = gunakanSegarkan()
+  const segarkan = useSegarkanKeuangan()
   return useMutation({
     mutationFn: (payload: PengeluaranBaruPayload) => simpanPengeluaran(payload),
     onSuccess: () => {
@@ -79,7 +80,7 @@ export function useSimpanPengeluaran(opsi: { selesai?: () => void; galat?: (erro
 
 /** Koreksi catatan pengeluaran. */
 export function useUbahPengeluaran(opsi: { selesai?: () => void; galat?: (error: unknown) => void } = {}) {
-  const segarkan = gunakanSegarkan()
+  const segarkan = useSegarkanKeuangan()
   return useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: PengeluaranUbahPayload }) =>
       ubahPengeluaran(id, payload),
@@ -93,7 +94,7 @@ export function useUbahPengeluaran(opsi: { selesai?: () => void; galat?: (error:
 
 /** Hapus catatan pengeluaran. */
 export function useHapusPengeluaran(opsi: { selesai?: (id: number) => void; galat?: (error: unknown) => void } = {}) {
-  const segarkan = gunakanSegarkan()
+  const segarkan = useSegarkanKeuangan()
   return useMutation({
     mutationFn: (id: number) => hapusPengeluaran(id),
     onSuccess: (hasil) => {
