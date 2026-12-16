@@ -3,14 +3,22 @@ from __future__ import annotations
 import hashlib
 import os
 import random
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from app.data import KebijakanMood, KonfigurasiData, Pengaturan
+from app.model_ml import ModelRekomendasi
 from app.skema import MenuTersedia
 
 ALASAN_KOSONG = "Tidak ada kombinasi yang sesuai dengan pilihan."
 TOLERANSI_SKOR = 1e-9
+
+SumberModel = Literal["fine-tune", "llm", "aturan"]
+PembuatAlasanLLM = Callable[
+    ["KandidatKombinasi", str, int, int, KebijakanMood],
+    str | None,
+]
 
 
 @dataclass(frozen=True)
@@ -36,6 +44,7 @@ class HasilRekomendasi:
     skor_tertinggi: float | None
     himpunan_seri: list[KandidatKombinasi]
     alasan: str
+    sumber_model: SumberModel
 
 
 def hitung_skor(
@@ -68,6 +77,7 @@ def kumpulkan_kandidat(
     tingkat_pedas: int,
     anggaran: int,
     konfigurasi: KonfigurasiData,
+    model: ModelRekomendasi | None = None,
 ) -> list[KandidatKombinasi]:
     if mood not in konfigurasi.kebijakan_mood:
         raise ValueError(f"Mood tidak dikenal: {mood}")
@@ -78,7 +88,7 @@ def kumpulkan_kandidat(
     daftar_lauk = [menu for menu in menu_dikenal if menu.kategori == "lauk"]
     daftar_sayur = [menu for menu in menu_dikenal if menu.kategori == "sayur"]
 
-    kandidat: list[KandidatKombinasi] = []
+    pasangan_layak: list[tuple[MenuTersedia, MenuTersedia, int, int, int, int, int]] = []
     for lauk in daftar_lauk:
         atribut_lauk = atribut_peta[lauk.id]
         for sayur in daftar_sayur:
@@ -91,7 +101,29 @@ def kumpulkan_kandidat(
             sayur_berkuah = atribut_sayur.berkuah
             ada_manis = max(atribut_lauk.manis, atribut_sayur.manis)
             ada_gorengan = max(atribut_lauk.gorengan, atribut_sayur.gorengan)
-            skor = hitung_skor(
+            pasangan_layak.append(
+                (lauk, sayur, total_harga, pedas_kombinasi, sayur_berkuah, ada_manis, ada_gorengan)
+            )
+
+    if not pasangan_layak:
+        return []
+
+    if model is not None:
+        baris_fitur = [
+            {
+                "mood": mood,
+                "preferensi_pedas": tingkat_pedas,
+                "pedas_kombinasi": pedas_kombinasi,
+                "sayur_berkuah": sayur_berkuah,
+                "ada_manis": ada_manis,
+                "ada_gorengan": ada_gorengan,
+            }
+            for _, _, _, pedas_kombinasi, sayur_berkuah, ada_manis, ada_gorengan in pasangan_layak
+        ]
+        daftar_skor = model.prediksi_skor(baris_fitur)
+    else:
+        daftar_skor = [
+            hitung_skor(
                 sayur_berkuah=sayur_berkuah,
                 ada_manis=ada_manis,
                 ada_gorengan=ada_gorengan,
@@ -100,23 +132,36 @@ def kumpulkan_kandidat(
                 kebijakan=kebijakan,
                 pengaturan=konfigurasi.pengaturan,
             )
-            kandidat.append(
-                KandidatKombinasi(
-                    combo_id=f"{lauk.id}_{sayur.id}",
-                    lauk_id=lauk.id,
-                    sayur_id=sayur.id,
-                    nama_lauk=lauk.nama,
-                    nama_sayur=sayur.nama,
-                    harga_lauk=lauk.harga,
-                    harga_sayur=sayur.harga,
-                    total_harga=total_harga,
-                    pedas_kombinasi=pedas_kombinasi,
-                    sayur_berkuah=sayur_berkuah,
-                    ada_manis=ada_manis,
-                    ada_gorengan=ada_gorengan,
-                    skor=skor,
-                )
+            for _, _, _, pedas_kombinasi, sayur_berkuah, ada_manis, ada_gorengan in pasangan_layak
+        ]
+
+    kandidat: list[KandidatKombinasi] = []
+    for (
+        lauk,
+        sayur,
+        total_harga,
+        pedas_kombinasi,
+        sayur_berkuah,
+        ada_manis,
+        ada_gorengan,
+    ), skor in zip(pasangan_layak, daftar_skor):
+        kandidat.append(
+            KandidatKombinasi(
+                combo_id=f"{lauk.id}_{sayur.id}",
+                lauk_id=lauk.id,
+                sayur_id=sayur.id,
+                nama_lauk=lauk.nama,
+                nama_sayur=sayur.nama,
+                harga_lauk=lauk.harga,
+                harga_sayur=sayur.harga,
+                total_harga=total_harga,
+                pedas_kombinasi=pedas_kombinasi,
+                sayur_berkuah=sayur_berkuah,
+                ada_manis=ada_manis,
+                ada_gorengan=ada_gorengan,
+                skor=skor,
             )
+        )
     return kandidat
 
 
@@ -139,6 +184,13 @@ def acak_tetap_aktif(nilai_env: str | None = None) -> bool:
     if nilai is None or nilai.strip() == "":
         return True
     return nilai.strip() != "0"
+
+
+def mode_skor_aktif(nilai_env: str | None = None) -> Literal["model", "aturan"]:
+    nilai = os.getenv("AI_MODE_SKOR") if nilai_env is None else nilai_env
+    if nilai is not None and nilai.strip().lower() == "aturan":
+        return "aturan"
+    return "model"
 
 
 def buat_rng(
@@ -207,13 +259,17 @@ def rekomendasikan(
     konfigurasi: KonfigurasiData,
     rng: random.Random | None = None,
     acak_tetap: bool | None = None,
+    model: ModelRekomendasi | None = None,
+    pembuat_alasan_llm: PembuatAlasanLLM | None = None,
 ) -> HasilRekomendasi:
+    sumber_dasar: SumberModel = "fine-tune" if model is not None else "aturan"
     kandidat = kumpulkan_kandidat(
         menu_tersedia=menu_tersedia,
         mood=mood,
         tingkat_pedas=tingkat_pedas,
         anggaran=anggaran,
         konfigurasi=konfigurasi,
+        model=model,
     )
     himpunan_seri = ambil_himpunan_seri(kandidat)
     if not himpunan_seri:
@@ -222,6 +278,7 @@ def rekomendasikan(
             skor_tertinggi=None,
             himpunan_seri=[],
             alasan=ALASAN_KOSONG,
+            sumber_model=sumber_dasar,
         )
 
     if rng is None:
@@ -230,11 +287,24 @@ def rekomendasikan(
 
     terpilih = pilih_kombinasi(himpunan_seri, rng)
     kebijakan = konfigurasi.kebijakan_mood[mood]
-    alasan = susun_alasan(terpilih, mood, kebijakan)
+
+    alasan_llm = (
+        pembuat_alasan_llm(terpilih, mood, tingkat_pedas, anggaran, kebijakan)
+        if pembuat_alasan_llm is not None
+        else None
+    )
+    if alasan_llm:
+        alasan = alasan_llm
+        sumber_akhir: SumberModel = "llm"
+    else:
+        alasan = susun_alasan(terpilih, mood, kebijakan)
+        sumber_akhir = sumber_dasar
+
     skor_tertinggi = max(item.skor for item in himpunan_seri)
     return HasilRekomendasi(
         terpilih=terpilih,
         skor_tertinggi=skor_tertinggi,
         himpunan_seri=himpunan_seri,
         alasan=alasan,
+        sumber_model=sumber_akhir,
     )

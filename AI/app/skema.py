@@ -45,7 +45,7 @@ class ItemRekomendasi(BaseModel):
 
 class ResponsRekomendasi(BaseModel):
     items: list[ItemRekomendasi]
-    sumber_model: Literal["aturan"] = "aturan"
+    sumber_model: Literal["fine-tune", "llm", "aturan"] = "fine-tune"
     alasan: str
 
 
