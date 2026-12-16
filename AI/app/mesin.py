@@ -13,6 +13,7 @@ from app.skema import MenuTersedia
 
 ALASAN_KOSONG = "Tidak ada kombinasi yang sesuai dengan pilihan."
 TOLERANSI_SKOR = 1e-9
+PANGKAT_BOBOT_HARGA = 4
 
 SumberModel = Literal["fine-tune", "llm", "aturan"]
 PembuatAlasanLLM = Callable[
@@ -210,7 +211,14 @@ def pilih_kombinasi(
 ) -> KandidatKombinasi:
     if not himpunan_seri:
         raise ValueError("Himpunan seri kosong.")
-    return rng.choice(himpunan_seri)
+    # Semua anggota himpunan seri punya skor sama dan total <= anggaran, sehingga
+    # total_tertinggi adalah paket terdekat ke anggaran; pembobotan ini mencegah
+    # anggaran besar terlalu sering jatuh ke paket termurah sambil menjaga variasi.
+    total_tertinggi = max(item.total_harga for item in himpunan_seri)
+    if total_tertinggi <= 0:
+        return rng.choice(himpunan_seri)
+    bobot = [(item.total_harga / total_tertinggi) ** PANGKAT_BOBOT_HARGA for item in himpunan_seri]
+    return rng.choices(himpunan_seri, weights=bobot, k=1)[0]
 
 
 def format_rupiah(nominal: int) -> str:

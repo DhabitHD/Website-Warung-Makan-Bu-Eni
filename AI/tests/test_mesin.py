@@ -126,6 +126,24 @@ def test_variasi_acak_capek_pedas1_anggaran15000(
     assert len(terpilih_berbeda) >= 8
 
 
+def test_tie_breaker_berbobot_harga_anggaran_besar(
+    konfigurasi: KonfigurasiData,
+    menu_penuh: list[MenuTersedia],
+) -> None:
+    hasil_awal = rekomendasikan(menu_penuh, "capek", 1, 30000, konfigurasi, acak_tetap=True)
+    seri = hasil_awal.himpunan_seri
+    anggota_seri = {k.combo_id for k in seri}
+    rata_seragam = sum(k.total_harga for k in seri) / len(seri)
+
+    pilihan_list = [pilih_kombinasi(seri, random.Random(seed)) for seed in range(200)]
+    assert all(p.combo_id in anggota_seri for p in pilihan_list)
+    rata_terpilih = sum(p.total_harga for p in pilihan_list) / len(pilihan_list)
+    proporsi_minimal_11k = sum(1 for p in pilihan_list if p.total_harga >= 11000) / len(pilihan_list)
+
+    assert rata_terpilih > rata_seragam + 2000
+    assert proporsi_minimal_11k >= 0.75
+
+
 def test_sebaran_180_skenario_seed_dari_input(
     konfigurasi: KonfigurasiData,
     menu_penuh: list[MenuTersedia],

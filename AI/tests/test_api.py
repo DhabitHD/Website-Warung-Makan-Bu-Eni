@@ -115,7 +115,7 @@ def test_rekomendasi_dengan_alasan_llm_dan_fallback(
     def llm_palsu(kandidat: Any, mood: str, tingkat_pedas: int, anggaran: int, kebijakan: Any) -> str:
         return (
             f"Paket {kandidat.nama_lauk} dan {kandidat.nama_sayur} pas untuk suasana {mood} "
-            f"dengan total Rp14.500."
+            f"dengan total Rp{kandidat.total_harga}."
         )
 
     aplikasi_llm = buat_aplikasi(pembuat_alasan_llm=llm_palsu)
@@ -132,7 +132,7 @@ def test_rekomendasi_dengan_alasan_llm_dan_fallback(
     assert respons.status_code == 200
     isi = respons.json()
     assert isi["sumber_model"] == "llm"
-    assert "Ayam Goreng" in isi["alasan"]
+    assert "pas untuk suasana capek" in isi["alasan"]
 
     aplikasi_fallback = buat_aplikasi(pembuat_alasan_llm=lambda *args: None)
     klien_fallback = TestClient(aplikasi_fallback)

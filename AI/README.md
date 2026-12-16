@@ -137,7 +137,7 @@ Contoh balasan saat tidak ada kandidat yang memenuhi anggaran atau batas pedas (
 
 Model ML dilatih dari skor kebijakan dataset v4 yang memakai atribut rasa dan bentuk biner (0 atau 1), sehingga banyak skenario memiliki beberapa kombinasi dengan skor tertinggi yang sama.
 
-Pemilihan di antara kombinasi dengan skor sama dilakukan acak, karena aturan dataset v4 tidak membedakannya. Secara bawaan seed diturunkan dari input sehingga input yang sama menghasilkan paket yang sama.
+Pemilihan di antara kombinasi dengan skor sama dilakukan acak berbobot harga (`(total_harga / total_tertinggi_seri)^4`), sehingga paket yang lebih mendekati anggaran mendapat peluang lebih besar (misalnya anggaran Rp30.000 tidak sering jatuh ke paket Rp6.500) tanpa mengubah skor model dan tetap bervariasi. Secara bawaan seed diturunkan dari input sehingga input yang sama menghasilkan paket yang sama.
 
 ## Asal Data dan Model
 
