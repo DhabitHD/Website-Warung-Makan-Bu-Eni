@@ -1,0 +1,19 @@
+﻿menu_id,nama_menu,level_pedas,manis,berkuah,gorengan,sumber_atribut,catatan
+L01,Gorengan,0,0,0,1,anotasi_awal_asisten_untuk_koreksi_pengguna,Gorengan: pedas dihitung tanpa sambal tambahan.
+L02,Tempe Garit,0,0,0,1,anotasi_awal_asisten_untuk_koreksi_pengguna,"Tempe Garit: dicatat goreng, tanpa sambal tambahan."
+L03,Tahu Bacem,0,1,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Tahu Bacem: manis; tidak mengunci proses akhir sebagai goreng.
+L04,Tempe Bacem,0,1,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Tempe Bacem: manis; tidak mengunci proses akhir sebagai goreng.
+L05,Ayam Goreng,0,0,0,1,anotasi_awal_asisten_untuk_koreksi_pengguna,Ayam Goreng: pedas dihitung tanpa sambal tambahan.
+L06,Ayam Bacem,0,1,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Ayam Bacem: manis; tidak mengunci proses akhir sebagai goreng.
+L07,Telur Balado,2,0,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Telur Balado: awalnya dipasang pedas 2; sesuaikan sambal warung.
+L08,Semur Telur,0,1,1,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Semur Telur: manis dan berkuah; fitur kuah kombinasi memakai sayurnya.
+L09,Rempelo Ati,0,0,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Rempelo Ati: cara memasak tidak disebut; nilai awal dapat dikoreksi.
+L10,Bandeng Goreng,0,0,0,1,anotasi_awal_asisten_untuk_koreksi_pengguna,Bandeng Goreng: pedas dihitung tanpa sambal tambahan.
+L11,Pindang Balado,2,0,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Pindang Balado: awalnya dipasang pedas 2; sesuaikan sambal warung.
+S01,Oseng Tahu Toge,1,0,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Oseng Tahu Toge: awalnya dipasang sedikit pedas.
+S02,Oseng Terong,1,0,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Oseng Terong: awalnya dipasang sedikit pedas.
+S03,Oseng Kulit Mlinjo,1,0,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Oseng Kulit Mlinjo: awalnya dipasang sedikit pedas.
+S04,Oseng Mie,1,0,0,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Oseng Mie: awalnya dipasang sedikit pedas; bukan fitur gorengan.
+S05,Kuah Lombok Ijo,2,0,1,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Kuah Lombok Ijo: awalnya dipasang pedas 2.
+S06,Kuah Bobor,0,0,1,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Kuah Bobor: awalnya dipasang tidak pedas.
+S07,Sop Bening,0,0,1,0,anotasi_awal_asisten_untuk_koreksi_pengguna,Sop Bening: awalnya dipasang tidak pedas.

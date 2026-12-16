@@ -1,0 +1,6 @@
+﻿mood,label,bobot_kuah,bobot_manis,bobot_gorengan,penjelasan
+biasa,Biasa aja,0,0,0,Netral; semua bentuk makanan mendapat nilai mood yang sama.
+senang,Senang,0.25,0.5,1,"Aturan awal: gorengan diprioritaskan, lalu manis dan kuah."
+capek,Capek,1,0,0,Aturan awal: sayur berkuah diprioritaskan.
+sedih,Sedih,0.5,1,0,"Aturan awal: menu manis diprioritaskan, diikuti sayur berkuah."
+stres,Stres,1,0,1,Aturan awal: sayur berkuah dan gorengan diberi bobot sama.
