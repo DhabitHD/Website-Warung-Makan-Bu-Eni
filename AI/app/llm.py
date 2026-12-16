@@ -13,9 +13,10 @@ if TYPE_CHECKING:
 
 LOGGER = logging.getLogger(__name__)
 
-MODEL_GEMINI_DEFAULT = "gemini-2.5-flash"
-TIMEOUT_GEMINI_DEFAULT = 3.5
+MODEL_GEMINI_DEFAULT = "gemini-3.5-flash-lite"
+TIMEOUT_GEMINI_DEFAULT = 5.0
 BASE_URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
+_MODEL_TIDAK_TERSEDIA: set[str] = set()
 
 LABEL_PEDAS = {
     0: "tidak pedas (tingkat 0)",
@@ -59,12 +60,13 @@ def bangun_prompt_alasan(
     pedas_paket = LABEL_PEDAS.get(kandidat.pedas_kombinasi, f"tingkat {kandidat.pedas_kombinasi}")
 
     return (
-        "Kamu adalah asisten warung makan rumahan (Warung Makan Bu Eni). "
-        "Tugasmu menulis 1 sampai 2 kalimat singkat dalam bahasa Indonesia yang ramah dan lugas "
+        "Kamu adalah pelayan warung makan rumahan bernama Warung Makan Bu Eni. "
+        "Sapa pembeli dengan kata 'kamu' (jangan sebut pembeli sebagai Bu Eni). "
+        "Tulis 1 sampai 2 kalimat singkat dalam bahasa Indonesia yang ramah dan lugas "
         "(maksimal 220 karakter) untuk menjelaskan alasan paket makan berikut dipilih.\n"
-        f"- Suasana hati pelanggan: {mood}\n"
-        f"- Batas pedas pelanggan: {pedas_pilihan}\n"
-        f"- Anggaran pelanggan: Rp{_format_rupiah(anggaran)}\n"
+        f"- Suasana hati pembeli: {mood}\n"
+        f"- Batas pedas pembeli: {pedas_pilihan}\n"
+        f"- Anggaran pembeli: Rp{_format_rupiah(anggaran)}\n"
         f"- Lauk terpilih: {kandidat.nama_lauk} (Rp{_format_rupiah(kandidat.harga_lauk)})\n"
         f"- Sayur terpilih: {kandidat.nama_sayur} (Rp{_format_rupiah(kandidat.harga_sayur)})\n"
         f"- Total harga paket: Rp{_format_rupiah(kandidat.total_harga)}\n"
@@ -101,6 +103,50 @@ def _ekstrak_teks_gemini(data: dict[str, Any]) -> str | None:
     return teks
 
 
+def _panggil_gemini(
+    model: str,
+    prompt: str,
+    kunci_api: str,
+    timeout: float,
+    transport: httpx.BaseTransport | None,
+) -> dict[str, Any]:
+    konfigurasi_generasi: dict[str, Any] = {
+        "temperature": 0.4,
+        "maxOutputTokens": 150,
+    }
+    if "2.5" in model:
+        konfigurasi_generasi["thinkingConfig"] = {"thinkingBudget": 0}
+
+    badan = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": konfigurasi_generasi,
+    }
+    url = f"{BASE_URL_GEMINI}/{model}:generateContent"
+    header = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": kunci_api,
+    }
+    with httpx.Client(timeout=timeout, transport=transport) as klien:
+        respons = klien.post(url, headers=header, json=badan)
+        respons.raise_for_status()
+        data = respons.json()
+    if not isinstance(data, dict):
+        raise ValueError("Respons Gemini bukan objek JSON.")
+    return data
+
+
+def _ringkas_galat_http(galat: httpx.HTTPStatusError) -> str:
+    try:
+        isi_galat = galat.response.json().get("error", {})
+        if isinstance(isi_galat, dict):
+            status_teks = isi_galat.get("status", "")
+            pesan_teks = isi_galat.get("message", "")
+            return f"{status_teks}: {pesan_teks}".strip(": ")
+    except ValueError:
+        return ""
+    return ""
+
+
 def buat_alasan_gemini(
     kandidat: KandidatKombinasi,
     mood: str,
@@ -117,32 +163,43 @@ def buat_alasan_gemini(
     timeout = _timeout_gemini()
     prompt = bangun_prompt_alasan(kandidat, mood, tingkat_pedas, anggaran, kebijakan)
 
-    konfigurasi_generasi: dict[str, Any] = {
-        "temperature": 0.4,
-        "maxOutputTokens": 120,
-    }
-    if "2.5" in model:
-        konfigurasi_generasi["thinkingConfig"] = {"thinkingBudget": 0}
+    daftar_model: list[str] = []
+    if transport is not None or model not in _MODEL_TIDAK_TERSEDIA:
+        daftar_model.append(model)
+    if MODEL_GEMINI_DEFAULT not in daftar_model:
+        daftar_model.append(MODEL_GEMINI_DEFAULT)
 
-    badan = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": konfigurasi_generasi,
-    }
-    url = f"{BASE_URL_GEMINI}/{model}:generateContent"
-    header = {
-        "Content-Type": "application/json",
-        "x-goog-api-key": kunci_api,
-    }
+    data: dict[str, Any] | None = None
+    for indeks, nama_model in enumerate(daftar_model):
+        try:
+            data = _panggil_gemini(nama_model, prompt, kunci_api, timeout, transport)
+            break
+        except httpx.HTTPStatusError as galat:
+            detail = _ringkas_galat_http(galat)
+            # Jika model lama di env sudah pensiun (404), coba sekali lagi dengan model bawaan.
+            if galat.response.status_code == 404 and indeks + 1 < len(daftar_model):
+                if transport is None:
+                    _MODEL_TIDAK_TERSEDIA.add(nama_model)
+                LOGGER.warning(
+                    "Model Gemini %s mengembalikan 404; mencoba model bawaan %s.",
+                    nama_model,
+                    daftar_model[indeks + 1],
+                )
+                continue
+            LOGGER.warning(
+                "Gagal mengambil alasan dari Gemini (HTTP %s, model=%s%s); memakai template.",
+                galat.response.status_code,
+                nama_model,
+                f", {detail}" if detail else "",
+            )
+            return None
+        except (httpx.HTTPError, ValueError) as galat:
+            LOGGER.warning(
+                "Gagal mengambil alasan dari Gemini (%s); memakai template.",
+                type(galat).__name__,
+            )
+            return None
 
-    try:
-        with httpx.Client(timeout=timeout, transport=transport) as klien:
-            respons = klien.post(url, headers=header, json=badan)
-            respons.raise_for_status()
-            data = respons.json()
-    except (httpx.HTTPError, ValueError) as galat:
-        LOGGER.warning("Gagal mengambil alasan dari Gemini (%s); memakai template.", type(galat).__name__)
-        return None
-
-    if not isinstance(data, dict):
+    if data is None:
         return None
     return _ekstrak_teks_gemini(data)

@@ -66,8 +66,8 @@ Lihat contoh pada `.env.example`. Server juga otomatis membaca berkas `AI/.env` 
 | `AI_ACAK_TETAP` | `1` | Bernilai `1` untuk seed acak deterministik dari input (`mood\|tingkat_pedas\|anggaran`). Bernilai `0` untuk pemilihan acak tanpa seed tetap. |
 | `AI_MODE_SKOR` | `model` | `model` memakai `RandomForestRegressor` (`model/model.joblib`); `aturan` memakai rumus aturan langsung. |
 | `GEMINI_API_KEY` | kosong | Kunci Gemini Developer API (bisa dibuat gratis di Google AI Studio). Dikirim lewat header `x-goog-api-key`, tidak pernah ditaruh di URL atau log. Jika kosong, otomatis memakai template. |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Nama model Gemini untuk menyusun kalimat `alasan`. |
-| `GEMINI_TIMEOUT_DETIK` | `3.5` | Batas waktu tunggu panggilan Gemini dalam detik (di bawah batas 8 detik milik Backend agar fallback tetap cepat). |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Nama model Gemini untuk menyusun kalimat `alasan`. |
+| `GEMINI_TIMEOUT_DETIK` | `5.0` | Batas waktu tunggu panggilan Gemini dalam detik (di bawah batas 8 detik milik Backend agar fallback tetap cepat). |
 
 ## Kontrak API
 

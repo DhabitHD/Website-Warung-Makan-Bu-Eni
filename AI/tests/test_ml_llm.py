@@ -130,7 +130,7 @@ def test_gemini_sukses_dan_header_aman(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("GEMINI_API_KEY", "kunci-gemini-uji")
-    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     rekaman: dict[str, Any] = {}
 
@@ -174,8 +174,62 @@ def test_gemini_sukses_dan_header_aman(
     assert teks is not None
     assert "Ayam Goreng" in teks
     assert "kunci-gemini-uji" not in rekaman["url"]
+    assert "gemini-3.5-flash-lite:generateContent" in rekaman["url"]
     assert rekaman["header_key"] == "kunci-gemini-uji"
-    assert rekaman["body"]["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
+
+
+def test_gemini_fallback_model_404(
+    konfigurasi: KonfigurasiData,
+    model_ml: ModelRekomendasi,
+    menu_penuh: list[MenuTersedia],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "kunci-gemini-uji")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
+    dipanggil: list[str] = []
+
+    def tangani(request: httpx.Request) -> httpx.Response:
+        dipanggil.append(str(request.url))
+        if "gemini-2.5-flash" in str(request.url):
+            return httpx.Response(
+                404,
+                json={"error": {"status": "NOT_FOUND", "message": "model retired"}},
+            )
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": (
+                                        "Paket Ayam Goreng dan Kuah Bobor cocok untuk suasana capek "
+                                        "dengan total Rp14.500."
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    hasil = rekomendasikan(
+        menu_penuh, "capek", 1, 15000, konfigurasi, acak_tetap=True, model=model_ml
+    )
+    assert hasil.terpilih is not None
+    teks = buat_alasan_gemini(
+        hasil.terpilih,
+        "capek",
+        1,
+        15000,
+        konfigurasi.kebijakan_mood["capek"],
+        transport=httpx.MockTransport(tangani),
+    )
+    assert teks is not None
+    assert len(dipanggil) == 2
+    assert "gemini-3.5-flash-lite" in dipanggil[1]
 
 
 def test_gemini_galat_dan_timeout_fallback_none(
