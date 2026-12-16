@@ -13,8 +13,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.data import DIREKTORI_DATA, muat_data
-from app.main import app
+from app.main import app, buat_aplikasi
 from app.mesin import ALASAN_KOSONG, rekomendasikan
+from app.model_ml import JALUR_MODEL, muat_model
 from app.skema import MenuTersedia
 
 FIXTURE_MENU = Path(__file__).resolve().parent / "fixtures" / "menu.csv"
@@ -36,7 +37,9 @@ def muat_payload_menu() -> list[dict[str, Any]]:
 @pytest.fixture()
 def klien(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.delenv("AI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setenv("AI_ACAK_TETAP", "1")
+    monkeypatch.setenv("AI_MODE_SKOR", "model")
     return TestClient(app)
 
 
@@ -72,7 +75,7 @@ def test_rekomendasi_bentuk_json_dan_konsisten(
     isi2 = r2.json()
     assert isi1 == isi2
     assert set(isi1.keys()) == {"items", "sumber_model", "alasan"}
-    assert isi1["sumber_model"] == "aturan"
+    assert isi1["sumber_model"] == "fine-tune"
     assert isinstance(isi1["alasan"], str) and len(isi1["alasan"]) > 0
     assert len(isi1["items"]) == 2
     for item in isi1["items"]:
@@ -80,6 +83,72 @@ def test_rekomendasi_bentuk_json_dan_konsisten(
         assert item["jumlah"] == 1
     assert isi1["items"][0]["menu_id"].startswith("L")
     assert isi1["items"][1]["menu_id"].startswith("S")
+
+
+def test_mode_aturan_melalui_env(
+    klien: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    payload_menu: list[dict[str, Any]],
+) -> None:
+    monkeypatch.setenv("AI_MODE_SKOR", "aturan")
+    respons = klien.post(
+        "/rekomendasi",
+        json={
+            "mood": "capek",
+            "tingkat_pedas": 1,
+            "anggaran": 15000,
+            "menu_tersedia": payload_menu,
+        },
+    )
+    assert respons.status_code == 200
+    assert respons.json()["sumber_model"] == "aturan"
+
+
+def test_rekomendasi_dengan_alasan_llm_dan_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+    payload_menu: list[dict[str, Any]],
+) -> None:
+    monkeypatch.delenv("AI_API_KEY", raising=False)
+    monkeypatch.setenv("AI_ACAK_TETAP", "1")
+    monkeypatch.setenv("AI_MODE_SKOR", "model")
+
+    def llm_palsu(kandidat: Any, mood: str, tingkat_pedas: int, anggaran: int, kebijakan: Any) -> str:
+        return (
+            f"Paket {kandidat.nama_lauk} dan {kandidat.nama_sayur} pas untuk suasana {mood} "
+            f"dengan total Rp14.500."
+        )
+
+    aplikasi_llm = buat_aplikasi(pembuat_alasan_llm=llm_palsu)
+    klien_llm = TestClient(aplikasi_llm)
+    respons = klien_llm.post(
+        "/rekomendasi",
+        json={
+            "mood": "capek",
+            "tingkat_pedas": 1,
+            "anggaran": 15000,
+            "menu_tersedia": payload_menu,
+        },
+    )
+    assert respons.status_code == 200
+    isi = respons.json()
+    assert isi["sumber_model"] == "llm"
+    assert "Ayam Goreng" in isi["alasan"]
+
+    aplikasi_fallback = buat_aplikasi(pembuat_alasan_llm=lambda *args: None)
+    klien_fallback = TestClient(aplikasi_fallback)
+    respons_fb = klien_fallback.post(
+        "/rekomendasi",
+        json={
+            "mood": "capek",
+            "tingkat_pedas": 1,
+            "anggaran": 15000,
+            "menu_tersedia": payload_menu,
+        },
+    )
+    assert respons_fb.status_code == 200
+    isi_fb = respons_fb.json()
+    assert isi_fb["sumber_model"] == "fine-tune"
+    assert isi_fb["alasan"].startswith("Cocok untuk suasana capek:")
 
 
 def test_alias_anggaran_rp(
@@ -116,8 +185,11 @@ def test_acak_bebas_lewat_env(
 ) -> None:
     monkeypatch.setenv("AI_ACAK_TETAP", "0")
     konfigurasi = muat_data(DIREKTORI_DATA)
+    model_ml = muat_model(JALUR_MODEL)
     menu_obj = [MenuTersedia(**m) for m in payload_menu]
-    acuan = rekomendasikan(menu_obj, "capek", 1, 15000, konfigurasi, acak_tetap=True)
+    acuan = rekomendasikan(
+        menu_obj, "capek", 1, 15000, konfigurasi, acak_tetap=True, model=model_ml
+    )
     anggota_seri = {k.combo_id for k in acuan.himpunan_seri}
 
     for _ in range(5):
@@ -153,7 +225,7 @@ def test_kasus_tepi_api(
     assert r_kurang.status_code == 200
     assert r_kurang.json() == {
         "items": [],
-        "sumber_model": "aturan",
+        "sumber_model": "fine-tune",
         "alasan": ALASAN_KOSONG,
     }
 
@@ -195,7 +267,7 @@ def test_kasus_tepi_api(
     assert r_tanpa_sayur.status_code == 200
     assert r_tanpa_sayur.json() == {
         "items": [],
-        "sumber_model": "aturan",
+        "sumber_model": "fine-tune",
         "alasan": ALASAN_KOSONG,
     }
 
