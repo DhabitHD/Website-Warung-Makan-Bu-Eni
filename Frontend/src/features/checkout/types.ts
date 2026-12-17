@@ -85,12 +85,20 @@ export type KodeAlasanRekomendasi =
   | 'ANGGARAN_TERLALU_RENDAH'
   | 'MENU_TIDAK_CUKUP'
 
+export interface PaketRekomendasi {
+  items: ItemRekomendasi[]
+  totalHarga: number
+  alasan: string
+  sumberModel: 'fine-tune' | 'llm' | 'gagal'
+}
+
 export interface HasilRekomendasi {
   riwayatId: number
   items: ItemRekomendasi[]
   totalHarga: number
   alasan: string
   sumberModel: 'fine-tune' | 'llm' | 'gagal'
+  pilihan?: PaketRekomendasi[]
 }
 
 /**
