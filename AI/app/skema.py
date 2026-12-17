@@ -25,6 +25,7 @@ class PermintaanRekomendasi(BaseModel):
         validation_alias=AliasChoices("anggaran", "anggaran_rp"),
     )
     menu_tersedia: list[MenuTersedia]
+    jumlah_paket: StrictInt = Field(default=3, ge=1, le=5)
 
 
 def buat_skema_permintaan(daftar_mood: tuple[str, ...]) -> type[PermintaanRekomendasi]:
@@ -43,10 +44,17 @@ class ItemRekomendasi(BaseModel):
     jumlah: int
 
 
+class PaketRekomendasi(BaseModel):
+    items: list[ItemRekomendasi]
+    sumber_model: Literal["fine-tune", "llm", "aturan"] = "fine-tune"
+    alasan: str
+
+
 class ResponsRekomendasi(BaseModel):
     items: list[ItemRekomendasi]
     sumber_model: Literal["fine-tune", "llm", "aturan"] = "fine-tune"
     alasan: str
+    rekomendasi: list[PaketRekomendasi] = Field(default_factory=list)
 
 
 class ResponsKesehatan(BaseModel):

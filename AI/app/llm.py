@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import logging
 import os
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -14,6 +16,7 @@ if TYPE_CHECKING:
 LOGGER = logging.getLogger(__name__)
 
 MODEL_GEMINI_DEFAULT = "gemini-3.5-flash-lite"
+MODEL_GEMINI_CADANGAN = ("gemini-3.6-flash",)
 TIMEOUT_GEMINI_DEFAULT = 5.0
 BASE_URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
 _MODEL_TIDAK_TERSEDIA: set[str] = set()
@@ -40,13 +43,7 @@ def _timeout_gemini() -> float:
     return nilai if 0.2 <= nilai <= 15.0 else TIMEOUT_GEMINI_DEFAULT
 
 
-def bangun_prompt_alasan(
-    kandidat: KandidatKombinasi,
-    mood: str,
-    tingkat_pedas: int,
-    anggaran: int,
-    kebijakan: KebijakanMood,
-) -> str:
+def _ringkas_kecocokan(kandidat: KandidatKombinasi, kebijakan: KebijakanMood) -> str:
     atribut_cocok: list[str] = []
     if kandidat.sayur_berkuah == 1 and kebijakan.bobot_kuah > 0:
         atribut_cocok.append("sayurnya berkuah")
@@ -54,8 +51,17 @@ def bangun_prompt_alasan(
         atribut_cocok.append("ada rasa manis")
     if kandidat.ada_gorengan == 1 and kebijakan.bobot_gorengan > 0:
         atribut_cocok.append("ada gorengan")
+    return ", ".join(atribut_cocok) if atribut_cocok else "pilihan seimbang"
 
-    kecocokan = ", ".join(atribut_cocok) if atribut_cocok else "pilihan seimbang"
+
+def bangun_prompt_alasan(
+    kandidat: KandidatKombinasi,
+    mood: str,
+    tingkat_pedas: int,
+    anggaran: int,
+    kebijakan: KebijakanMood,
+) -> str:
+    kecocokan = _ringkas_kecocokan(kandidat, kebijakan)
     pedas_pilihan = LABEL_PEDAS.get(tingkat_pedas, f"tingkat {tingkat_pedas}")
     pedas_paket = LABEL_PEDAS.get(kandidat.pedas_kombinasi, f"tingkat {kandidat.pedas_kombinasi}")
 
@@ -80,7 +86,55 @@ def bangun_prompt_alasan(
     )
 
 
-def _ekstrak_teks_gemini(data: dict[str, Any]) -> str | None:
+def bangun_prompt_daftar_alasan(
+    daftar_kandidat: Sequence[KandidatKombinasi],
+    mood: str,
+    tingkat_pedas: int,
+    anggaran: int,
+    kebijakan: KebijakanMood,
+) -> str:
+    pedas_pilihan = LABEL_PEDAS.get(tingkat_pedas, f"tingkat {tingkat_pedas}")
+    baris_paket: list[str] = []
+    for nomor, kandidat in enumerate(daftar_kandidat, start=1):
+        kecocokan = _ringkas_kecocokan(kandidat, kebijakan)
+        pedas_paket = LABEL_PEDAS.get(
+            kandidat.pedas_kombinasi, f"tingkat {kandidat.pedas_kombinasi}"
+        )
+        baris_paket.append(
+            f"Paket {nomor}: lauk {kandidat.nama_lauk} (Rp{_format_rupiah(kandidat.harga_lauk)}), "
+            f"sayur {kandidat.nama_sayur} (Rp{_format_rupiah(kandidat.harga_sayur)}), "
+            f"total Rp{_format_rupiah(kandidat.total_harga)}, pedas {pedas_paket}, "
+            f"kecocokan: {kecocokan}."
+        )
+
+    daftar_teks = "\n".join(baris_paket)
+    jumlah = len(daftar_kandidat)
+    return (
+        "Kamu adalah pelayan warung makan rumahan bernama Warung Makan Bu Eni. "
+        "Sapa pembeli dengan kata 'kamu' (jangan sebut pembeli sebagai Bu Eni). "
+        f"Buat tepat {jumlah} kalimat rekomendasi berbeda dalam format JSON array of strings "
+        f"(urutan sesuai Paket 1 sampai Paket {jumlah}), masing-masing 1 sampai 2 kalimat singkat "
+        "bahasa Indonesia yang ramah dan lugas (maksimal 220 karakter per item).\n"
+        f"Konteks pembeli: suasana hati {mood}, batas pedas {pedas_pilihan}, "
+        f"anggaran Rp{_format_rupiah(anggaran)}.\n"
+        f"{daftar_teks}\n"
+        "Aturan wajib untuk setiap elemen array:\n"
+        "1. Sebutkan nama lauk, nama sayur, dan total harga paket itu (format Rp titik ribuan).\n"
+        "2. Variasikan kalimat antar paket agar tidak monoton.\n"
+        "3. Jangan membuat klaim kesehatan, gizi, atau bahwa makanan memperbaiki suasana hati.\n"
+        "4. Jangan menyebut menu atau harga di luar data paket tersebut.\n"
+        "5. Jangan memakai emoji, markdown, atau nomor urut di awal kalimat."
+    )
+
+
+def _bersihkan_teks(mentah: str) -> str | None:
+    teks = " ".join(mentah.split()).strip("\"' ")
+    if len(teks) < 15 or len(teks) > 360:
+        return None
+    return teks
+
+
+def _ambil_teks_mentah_gemini(data: dict[str, Any]) -> str | None:
     kandidat_list = data.get("candidates")
     if not isinstance(kandidat_list, list) or not kandidat_list:
         return None
@@ -96,11 +150,44 @@ def _ekstrak_teks_gemini(data: dict[str, Any]) -> str | None:
     ]
     if not potongan:
         return None
+    return "\n".join(potongan)
 
-    teks = " ".join(" ".join(potongan).split()).strip("\"' ")
-    if len(teks) < 15 or len(teks) > 360:
+
+def _ekstrak_teks_gemini(data: dict[str, Any]) -> str | None:
+    mentah = _ambil_teks_mentah_gemini(data)
+    if mentah is None:
         return None
-    return teks
+    return _bersihkan_teks(mentah)
+
+
+def _ekstrak_daftar_teks_gemini(data: dict[str, Any], jumlah: int) -> list[str | None] | None:
+    mentah = _ambil_teks_mentah_gemini(data)
+    if mentah is None:
+        return None
+
+    teks_json = mentah.strip()
+    if teks_json.startswith("```"):
+        baris = [b for b in teks_json.splitlines() if not b.strip().startswith("```")]
+        teks_json = "\n".join(baris).strip()
+
+    try:
+        terurai = json.loads(teks_json)
+    except ValueError:
+        return None
+
+    if not isinstance(terurai, list) or len(terurai) != jumlah:
+        return None
+
+    hasil: list[str | None] = []
+    for item in terurai:
+        if isinstance(item, str):
+            hasil.append(_bersihkan_teks(item))
+        else:
+            hasil.append(None)
+
+    if not any(hasil):
+        return None
+    return hasil
 
 
 def _panggil_gemini(
@@ -109,13 +196,17 @@ def _panggil_gemini(
     kunci_api: str,
     timeout: float,
     transport: httpx.BaseTransport | None,
+    konfigurasi_tambahan: dict[str, Any] | None = None,
+    maks_token: int = 150,
 ) -> dict[str, Any]:
     konfigurasi_generasi: dict[str, Any] = {
         "temperature": 0.4,
-        "maxOutputTokens": 150,
+        "maxOutputTokens": maks_token,
     }
     if "2.5" in model:
         konfigurasi_generasi["thinkingConfig"] = {"thinkingBudget": 0}
+    if konfigurasi_tambahan:
+        konfigurasi_generasi.update(konfigurasi_tambahan)
 
     badan = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -147,42 +238,47 @@ def _ringkas_galat_http(galat: httpx.HTTPStatusError) -> str:
     return ""
 
 
-def buat_alasan_gemini(
-    kandidat: KandidatKombinasi,
-    mood: str,
-    tingkat_pedas: int,
-    anggaran: int,
-    kebijakan: KebijakanMood,
-    transport: httpx.BaseTransport | None = None,
-) -> str | None:
-    kunci_api = os.getenv("GEMINI_API_KEY", "").strip()
-    if not kunci_api:
-        return None
-
+def _kirim_dengan_fallback_model(
+    prompt: str,
+    kunci_api: str,
+    transport: httpx.BaseTransport | None,
+    konfigurasi_tambahan: dict[str, Any] | None = None,
+    maks_token: int = 150,
+) -> dict[str, Any] | None:
     model = os.getenv("GEMINI_MODEL", "").strip() or MODEL_GEMINI_DEFAULT
     timeout = _timeout_gemini()
-    prompt = bangun_prompt_alasan(kandidat, mood, tingkat_pedas, anggaran, kebijakan)
 
     daftar_model: list[str] = []
     if transport is not None or model not in _MODEL_TIDAK_TERSEDIA:
         daftar_model.append(model)
-    if MODEL_GEMINI_DEFAULT not in daftar_model:
-        daftar_model.append(MODEL_GEMINI_DEFAULT)
+    for kandidat_model in (MODEL_GEMINI_DEFAULT, *MODEL_GEMINI_CADANGAN):
+        if kandidat_model not in daftar_model and (
+            transport is not None or kandidat_model not in _MODEL_TIDAK_TERSEDIA
+        ):
+            daftar_model.append(kandidat_model)
 
-    data: dict[str, Any] | None = None
     for indeks, nama_model in enumerate(daftar_model):
         try:
-            data = _panggil_gemini(nama_model, prompt, kunci_api, timeout, transport)
-            break
+            return _panggil_gemini(
+                nama_model,
+                prompt,
+                kunci_api,
+                timeout,
+                transport,
+                konfigurasi_tambahan=konfigurasi_tambahan,
+                maks_token=maks_token,
+            )
         except httpx.HTTPStatusError as galat:
             detail = _ringkas_galat_http(galat)
-            # Jika model lama di env sudah pensiun (404), coba sekali lagi dengan model bawaan.
-            if galat.response.status_code == 404 and indeks + 1 < len(daftar_model):
-                if transport is None:
+            status = galat.response.status_code
+            # Jika model lama pensiun (404) atau sedang padat (503), coba model cadangan.
+            if status in (404, 503) and indeks + 1 < len(daftar_model):
+                if status == 404 and transport is None:
                     _MODEL_TIDAK_TERSEDIA.add(nama_model)
                 LOGGER.warning(
-                    "Model Gemini %s mengembalikan 404; mencoba model bawaan %s.",
+                    "Model Gemini %s mengembalikan %s; mencoba model cadangan %s.",
                     nama_model,
+                    status,
                     daftar_model[indeks + 1],
                 )
                 continue
@@ -199,7 +295,64 @@ def buat_alasan_gemini(
                 type(galat).__name__,
             )
             return None
+    return None
 
+
+def buat_alasan_gemini(
+    kandidat: KandidatKombinasi,
+    mood: str,
+    tingkat_pedas: int,
+    anggaran: int,
+    kebijakan: KebijakanMood,
+    transport: httpx.BaseTransport | None = None,
+) -> str | None:
+    kunci_api = os.getenv("GEMINI_API_KEY", "").strip()
+    if not kunci_api:
+        return None
+
+    prompt = bangun_prompt_alasan(kandidat, mood, tingkat_pedas, anggaran, kebijakan)
+    data = _kirim_dengan_fallback_model(prompt, kunci_api, transport, maks_token=150)
     if data is None:
         return None
     return _ekstrak_teks_gemini(data)
+
+
+def buat_daftar_alasan_gemini(
+    daftar_kandidat: Sequence[KandidatKombinasi],
+    mood: str,
+    tingkat_pedas: int,
+    anggaran: int,
+    kebijakan: KebijakanMood,
+    transport: httpx.BaseTransport | None = None,
+) -> list[str | None] | None:
+    if not daftar_kandidat:
+        return []
+    if len(daftar_kandidat) == 1:
+        tunggal = buat_alasan_gemini(
+            daftar_kandidat[0], mood, tingkat_pedas, anggaran, kebijakan, transport=transport
+        )
+        return [tunggal] if tunggal is not None else None
+
+    kunci_api = os.getenv("GEMINI_API_KEY", "").strip()
+    if not kunci_api:
+        return None
+
+    prompt = bangun_prompt_daftar_alasan(daftar_kandidat, mood, tingkat_pedas, anggaran, kebijakan)
+    skema_json = {
+        "responseMimeType": "application/json",
+        "responseSchema": {
+            "type": "ARRAY",
+            "items": {"type": "STRING"},
+        },
+    }
+    maks_token = max(200, 140 * len(daftar_kandidat))
+    data = _kirim_dengan_fallback_model(
+        prompt,
+        kunci_api,
+        transport,
+        konfigurasi_tambahan=skema_json,
+        maks_token=maks_token,
+    )
+    if data is None:
+        return None
+    return _ekstrak_daftar_teks_gemini(data, len(daftar_kandidat))

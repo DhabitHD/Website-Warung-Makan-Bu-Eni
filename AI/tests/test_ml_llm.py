@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.data import DIREKTORI_DATA, KonfigurasiData, muat_data
-from app.llm import buat_alasan_gemini
+from app.llm import buat_alasan_gemini, buat_daftar_alasan_gemini
 from app.mesin import TOLERANSI_SKOR, rekomendasikan
 from app.model_ml import JALUR_MODEL, ModelRekomendasi, muat_model
 from app.skema import MenuTersedia
@@ -279,3 +279,72 @@ def test_gemini_galat_dan_timeout_fallback_none(
         transport=httpx.MockTransport(lambda req: httpx.Response(200, json={"candidates": []})),
     )
     assert teks_kosong is None
+
+
+def test_tiga_kombinasi_dan_batch_gemini_alasan(
+    konfigurasi: KonfigurasiData,
+    model_ml: ModelRekomendasi,
+    menu_penuh: list[MenuTersedia],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "kunci-gemini-uji")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+    hasil = rekomendasikan(
+        menu_penuh,
+        "capek",
+        1,
+        30000,
+        konfigurasi,
+        acak_tetap=True,
+        model=model_ml,
+        jumlah_paket=3,
+    )
+    assert len(hasil.daftar_paket) == 3
+    kandidat_tiga = [p.kandidat for p in hasil.daftar_paket]
+    assert len({k.combo_id for k in kandidat_tiga}) == 3
+    assert len({k.lauk_id for k in kandidat_tiga}) == 3
+    assert all(k.total_harga <= 30000 and k.pedas_kombinasi <= 1 for k in kandidat_tiga)
+
+    panggilan = 0
+
+    def tangani_batch(request: httpx.Request) -> httpx.Response:
+        nonlocal panggilan
+        panggilan += 1
+        badan = json.loads(request.content.decode("utf-8"))
+        assert badan["generationConfig"]["responseMimeType"] == "application/json"
+        daftar = [
+            f"Paket {i + 1}: {k.nama_lauk} dan {k.nama_sayur} pas dengan total Rp{k.total_harga}."
+            for i, k in enumerate(kandidat_tiga)
+        ]
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": json.dumps(daftar)}]}}]},
+        )
+
+    alasan_tiga = buat_daftar_alasan_gemini(
+        kandidat_tiga,
+        "capek",
+        1,
+        30000,
+        konfigurasi.kebijakan_mood["capek"],
+        transport=httpx.MockTransport(tangani_batch),
+    )
+    assert panggilan == 1
+    assert alasan_tiga is not None
+    assert len(alasan_tiga) == 3
+    assert all(isinstance(teks, str) and len(teks) >= 15 for teks in alasan_tiga)
+
+    # Anggaran ketat (hanya 2 kombinasi layak di pedas 0, anggaran 6500): tetap kembali 2 paket unik.
+    hasil_ketat = rekomendasikan(
+        menu_penuh,
+        "capek",
+        0,
+        6500,
+        konfigurasi,
+        acak_tetap=True,
+        model=model_ml,
+        jumlah_paket=3,
+    )
+    assert len(hasil_ketat.daftar_paket) == 2
+    assert len({p.kandidat.combo_id for p in hasil_ketat.daftar_paket}) == 2

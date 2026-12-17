@@ -74,7 +74,7 @@ def test_rekomendasi_bentuk_json_dan_konsisten(
     isi1 = r1.json()
     isi2 = r2.json()
     assert isi1 == isi2
-    assert set(isi1.keys()) == {"items", "sumber_model", "alasan"}
+    assert set(isi1.keys()) == {"items", "sumber_model", "alasan", "rekomendasi"}
     assert isi1["sumber_model"] == "fine-tune"
     assert isinstance(isi1["alasan"], str) and len(isi1["alasan"]) > 0
     assert len(isi1["items"]) == 2
@@ -83,6 +83,18 @@ def test_rekomendasi_bentuk_json_dan_konsisten(
         assert item["jumlah"] == 1
     assert isi1["items"][0]["menu_id"].startswith("L")
     assert isi1["items"][1]["menu_id"].startswith("S")
+
+    assert len(isi1["rekomendasi"]) == 3
+    assert isi1["rekomendasi"][0]["items"] == isi1["items"]
+    assert isi1["rekomendasi"][0]["alasan"] == isi1["alasan"]
+    combo_ids = {
+        f"{p['items'][0]['menu_id']}_{p['items'][1]['menu_id']}" for p in isi1["rekomendasi"]
+    }
+    assert len(combo_ids) == 3
+    for paket in isi1["rekomendasi"]:
+        assert set(paket.keys()) == {"items", "sumber_model", "alasan"}
+        assert len(paket["items"]) == 2
+        assert isinstance(paket["alasan"], str) and len(paket["alasan"]) > 0
 
 
 def test_mode_aturan_melalui_env(
@@ -227,6 +239,7 @@ def test_kasus_tepi_api(
         "items": [],
         "sumber_model": "fine-tune",
         "alasan": ALASAN_KOSONG,
+        "rekomendasi": [],
     }
 
     # Mood tidak dikenal -> 422.
@@ -269,6 +282,7 @@ def test_kasus_tepi_api(
         "items": [],
         "sumber_model": "fine-tune",
         "alasan": ALASAN_KOSONG,
+        "rekomendasi": [],
     }
 
     # ID menu tidak dikenal diabaikan, kombinasi valid tetap terpilih.

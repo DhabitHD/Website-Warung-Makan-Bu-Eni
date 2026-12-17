@@ -14,11 +14,16 @@ from app.skema import MenuTersedia
 ALASAN_KOSONG = "Tidak ada kombinasi yang sesuai dengan pilihan."
 TOLERANSI_SKOR = 1e-9
 PANGKAT_BOBOT_HARGA = 4
+JUMLAH_PAKET_DEFAULT = 3
 
 SumberModel = Literal["fine-tune", "llm", "aturan"]
 PembuatAlasanLLM = Callable[
     ["KandidatKombinasi", str, int, int, KebijakanMood],
     str | None,
+]
+PembuatDaftarAlasanLLM = Callable[
+    [Sequence["KandidatKombinasi"], str, int, int, KebijakanMood],
+    list[str | None] | None,
 ]
 
 
@@ -40,12 +45,20 @@ class KandidatKombinasi:
 
 
 @dataclass(frozen=True)
+class PaketTerpilih:
+    kandidat: KandidatKombinasi
+    alasan: str
+    sumber_model: SumberModel
+
+
+@dataclass(frozen=True)
 class HasilRekomendasi:
     terpilih: KandidatKombinasi | None
     skor_tertinggi: float | None
     himpunan_seri: list[KandidatKombinasi]
     alasan: str
     sumber_model: SumberModel
+    daftar_paket: list[PaketTerpilih]
 
 
 def hitung_skor(
@@ -221,6 +234,37 @@ def pilih_kombinasi(
     return rng.choices(himpunan_seri, weights=bobot, k=1)[0]
 
 
+def pilih_daftar_kombinasi(
+    kandidat: Sequence[KandidatKombinasi],
+    rng: random.Random,
+    jumlah_paket: int = JUMLAH_PAKET_DEFAULT,
+) -> list[KandidatKombinasi]:
+    if not kandidat or jumlah_paket <= 0:
+        return []
+
+    sisa = list(kandidat)
+    terpilih: list[KandidatKombinasi] = []
+    lauk_terpakai: set[str] = set()
+
+    while sisa and len(terpilih) < jumlah_paket:
+        lapis_teratas = ambil_himpunan_seri(sisa)
+        kolam = list(lapis_teratas)
+        id_lapis = {item.combo_id for item in lapis_teratas}
+        sisa = [item for item in sisa if item.combo_id not in id_lapis]
+
+        while kolam and len(terpilih) < jumlah_paket:
+            # Utamakan lauk yang belum muncul agar 3 rekomendasi terasa bervariasi,
+            # namun tetap bertahan di lapis skor tertinggi yang sama.
+            belum_dipakai = [item for item in kolam if item.lauk_id not in lauk_terpakai]
+            sumber_pilih = belum_dipakai if belum_dipakai else kolam
+            pilihan = pilih_kombinasi(sumber_pilih, rng)
+            terpilih.append(pilihan)
+            lauk_terpakai.add(pilihan.lauk_id)
+            kolam = [item for item in kolam if item.combo_id != pilihan.combo_id]
+
+    return terpilih
+
+
 def format_rupiah(nominal: int) -> str:
     return f"{nominal:,}".replace(",", ".")
 
@@ -269,6 +313,8 @@ def rekomendasikan(
     acak_tetap: bool | None = None,
     model: ModelRekomendasi | None = None,
     pembuat_alasan_llm: PembuatAlasanLLM | None = None,
+    pembuat_daftar_alasan_llm: PembuatDaftarAlasanLLM | None = None,
+    jumlah_paket: int = JUMLAH_PAKET_DEFAULT,
 ) -> HasilRekomendasi:
     sumber_dasar: SumberModel = "fine-tune" if model is not None else "aturan"
     kandidat = kumpulkan_kandidat(
@@ -287,32 +333,52 @@ def rekomendasikan(
             himpunan_seri=[],
             alasan=ALASAN_KOSONG,
             sumber_model=sumber_dasar,
+            daftar_paket=[],
         )
 
     if rng is None:
         pakai_seed = acak_tetap_aktif() if acak_tetap is None else acak_tetap
         rng = buat_rng(mood, tingkat_pedas, anggaran, acak_tetap=pakai_seed)
 
-    terpilih = pilih_kombinasi(himpunan_seri, rng)
+    daftar_terpilih = pilih_daftar_kombinasi(kandidat, rng, jumlah_paket=jumlah_paket)
     kebijakan = konfigurasi.kebijakan_mood[mood]
 
-    alasan_llm = (
-        pembuat_alasan_llm(terpilih, mood, tingkat_pedas, anggaran, kebijakan)
-        if pembuat_alasan_llm is not None
-        else None
-    )
-    if alasan_llm:
-        alasan = alasan_llm
-        sumber_akhir: SumberModel = "llm"
-    else:
-        alasan = susun_alasan(terpilih, mood, kebijakan)
-        sumber_akhir = sumber_dasar
+    daftar_alasan_llm: list[str | None] | None = None
+    if pembuat_daftar_alasan_llm is not None:
+        daftar_alasan_llm = pembuat_daftar_alasan_llm(
+            daftar_terpilih, mood, tingkat_pedas, anggaran, kebijakan
+        )
+    elif pembuat_alasan_llm is not None:
+        daftar_alasan_llm = [
+            pembuat_alasan_llm(item, mood, tingkat_pedas, anggaran, kebijakan)
+            for item in daftar_terpilih
+        ]
 
+    daftar_paket: list[PaketTerpilih] = []
+    for indeks, item in enumerate(daftar_terpilih):
+        alasan_llm = (
+            daftar_alasan_llm[indeks]
+            if daftar_alasan_llm is not None and indeks < len(daftar_alasan_llm)
+            else None
+        )
+        if alasan_llm:
+            daftar_paket.append(PaketTerpilih(kandidat=item, alasan=alasan_llm, sumber_model="llm"))
+        else:
+            daftar_paket.append(
+                PaketTerpilih(
+                    kandidat=item,
+                    alasan=susun_alasan(item, mood, kebijakan),
+                    sumber_model=sumber_dasar,
+                )
+            )
+
+    paket_utama = daftar_paket[0]
     skor_tertinggi = max(item.skor for item in himpunan_seri)
     return HasilRekomendasi(
-        terpilih=terpilih,
+        terpilih=paket_utama.kandidat,
         skor_tertinggi=skor_tertinggi,
         himpunan_seri=himpunan_seri,
-        alasan=alasan,
-        sumber_model=sumber_akhir,
+        alasan=paket_utama.alasan,
+        sumber_model=paket_utama.sumber_model,
+        daftar_paket=daftar_paket,
     )

@@ -110,7 +110,7 @@ Aturan validasi masukan:
 - `menu_tersedia`: daftar objek berisi `id`, `nama`, `kategori` (`lauk` atau `sayur`), dan `harga`. Harga, `id`, dan `nama` diambil dari permintaan, sedangkan menu dengan `id` yang tidak terdaftar di `data/atribut_menu.csv` diabaikan.
 - Field tambahan pada permintaan diabaikan. Masukan tidak sah membalas `422`.
 
-Contoh balasan berhasil (`200`, ML + template fallback):
+Contoh balasan berhasil (`200`, hingga 3 kombinasi unik; field `items`, `sumber_model`, dan `alasan` di level atas tetap dipertahankan sebagai cerminan paket pertama demi kompatibilitas):
 
 ```json
 {
@@ -119,7 +119,17 @@ Contoh balasan berhasil (`200`, ML + template fallback):
     {"menu_id": "S06", "jumlah": 1}
   ],
   "sumber_model": "fine-tune",
-  "alasan": "Cocok untuk suasana capek: sayurnya berkuah. Pedasnya tidak melebihi pilihanmu dan total Rp14.500 masih dalam anggaran."
+  "alasan": "Cocok untuk suasana capek: sayurnya berkuah. Pedasnya tidak melebihi pilihanmu dan total Rp14.500 masih dalam anggaran.",
+  "rekomendasi": [
+    {
+      "items": [
+        {"menu_id": "L05", "jumlah": 1},
+        {"menu_id": "S06", "jumlah": 1}
+      ],
+      "sumber_model": "fine-tune",
+      "alasan": "Cocok untuk suasana capek: sayurnya berkuah. Pedasnya tidak melebihi pilihanmu dan total Rp14.500 masih dalam anggaran."
+    }
+  ]
 }
 ```
 
@@ -129,7 +139,8 @@ Contoh balasan saat tidak ada kandidat yang memenuhi anggaran atau batas pedas (
 {
   "items": [],
   "sumber_model": "fine-tune",
-  "alasan": "Tidak ada kombinasi yang sesuai dengan pilihan."
+  "alasan": "Tidak ada kombinasi yang sesuai dengan pilihan.",
+  "rekomendasi": []
 }
 ```
 

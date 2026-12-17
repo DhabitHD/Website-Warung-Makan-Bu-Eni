@@ -7,11 +7,17 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 
 from app.data import DIREKTORI_DATA, muat_data
-from app.llm import buat_alasan_gemini
-from app.mesin import PembuatAlasanLLM, mode_skor_aktif, rekomendasikan
+from app.llm import buat_daftar_alasan_gemini
+from app.mesin import (
+    PembuatAlasanLLM,
+    PembuatDaftarAlasanLLM,
+    mode_skor_aktif,
+    rekomendasikan,
+)
 from app.model_ml import JALUR_MODEL, muat_model
 from app.skema import (
     ItemRekomendasi,
+    PaketRekomendasi,
     PermintaanRekomendasi,
     ResponsKesehatan,
     ResponsRekomendasi,
@@ -54,12 +60,17 @@ def verifikasi_kunci_api(authorization: str | None = Header(default=None)) -> No
 def buat_aplikasi(
     direktori_data: Path | None = None,
     jalur_model: Path | None = None,
-    pembuat_alasan_llm: PembuatAlasanLLM | None = buat_alasan_gemini,
+    pembuat_alasan_llm: PembuatAlasanLLM | None = None,
+    pembuat_daftar_alasan_llm: PembuatDaftarAlasanLLM | None = buat_daftar_alasan_gemini,
 ) -> FastAPI:
     _muat_env_lokal()
     konfigurasi = muat_data(direktori_data or DIREKTORI_DATA)
     model_ml = muat_model(jalur_model or JALUR_MODEL)
     skema_permintaan = buat_skema_permintaan(tuple(konfigurasi.kebijakan_mood.keys()))
+
+    # Jika pemanggil uji khusus menyuntikkan pembuat_alasan_llm tunggal, nonaktifkan
+    # pembuat daftar default agar suntikan uji selalu dipakai.
+    daftar_llm_aktif = None if pembuat_alasan_llm is not None else pembuat_daftar_alasan_llm
 
     aplikasi = FastAPI(title="Layanan Rekomendasi Warung Makan Bu Eni")
     aplikasi.state.konfigurasi = konfigurasi
@@ -79,20 +90,34 @@ def buat_aplikasi(
             konfigurasi=konfigurasi,
             model=model_aktif,
             pembuat_alasan_llm=pembuat_alasan_llm,
+            pembuat_daftar_alasan_llm=daftar_llm_aktif,
+            jumlah_paket=permintaan.jumlah_paket,
         )
-        if hasil.terpilih is None:
+        if not hasil.daftar_paket:
             return ResponsRekomendasi(
                 items=[],
                 sumber_model=hasil.sumber_model,
                 alasan=hasil.alasan,
+                rekomendasi=[],
             )
+
+        daftar_respons = [
+            PaketRekomendasi(
+                items=[
+                    ItemRekomendasi(menu_id=paket.kandidat.lauk_id, jumlah=1),
+                    ItemRekomendasi(menu_id=paket.kandidat.sayur_id, jumlah=1),
+                ],
+                sumber_model=paket.sumber_model,
+                alasan=paket.alasan,
+            )
+            for paket in hasil.daftar_paket
+        ]
+        utama = daftar_respons[0]
         return ResponsRekomendasi(
-            items=[
-                ItemRekomendasi(menu_id=hasil.terpilih.lauk_id, jumlah=1),
-                ItemRekomendasi(menu_id=hasil.terpilih.sayur_id, jumlah=1),
-            ],
-            sumber_model=hasil.sumber_model,
-            alasan=hasil.alasan,
+            items=utama.items,
+            sumber_model=utama.sumber_model,
+            alasan=utama.alasan,
+            rekomendasi=daftar_respons,
         )
 
     # Anotasi diganti ke model dinamis agar mood tervalidasi terhadap kebijakan_mood.csv.
