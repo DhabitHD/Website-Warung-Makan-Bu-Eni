@@ -504,13 +504,13 @@ async function denganAI(baseURL: string | undefined, timeoutMs = 8000, uji: () =
 }
 
 /**
- * Mensimulasikan kondisi pasca-K9: daftar mood diisi sementara
- * (bukan daftar final AI) agar jalur dalam endpoint rekomendasi dapat
- * diuji. Produksi tetap terkunci sampai daftar final ditetapkan.
+ * Memastikan daftar mood K9 tersedia selama satu uji lalu memulihkan nilai semula.
  */
 async function denganK9Turun(uji: () => Promise<void>): Promise<void> {
   const asli = [...DAFTAR_MOOD]
-  DAFTAR_MOOD.push('biasa', 'senang', 'capek', 'sedih', 'stres')
+  if (DAFTAR_MOOD.length === 0) {
+    DAFTAR_MOOD.push('biasa', 'senang', 'capek', 'sedih', 'stres')
+  }
   try {
     await uji()
   } finally {
@@ -527,7 +527,7 @@ async function riwayatTerakhir() {
   return r!
 }
 
-test('rekomendasi: K9 belum turun (AI tak dikonfigurasi) → 200 data null AI_TIDAK_TERSEDIA + riwayat gagal terekam', async () => {
+test('rekomendasi: AI tak dikonfigurasi → 200 data null AI_TIDAK_TERSEDIA + riwayat gagal terekam', async () => {
   await denganAI(undefined, 8000, async () => {
     const r = await panggil('POST', '/rekomendasi', {
       body: { mood: 'biasa', tingkatPedas: 1, anggaran: 20000 },
@@ -546,6 +546,12 @@ test('rekomendasi: K9 belum turun (AI tak dikonfigurasi) → 200 data null AI_TI
 })
 
 test('rekomendasi: masukan salah → 400 dengan rincian field', async () => {
+  const mood = await panggil('POST', '/rekomendasi', {
+    body: { mood: 'tidak-ada', tingkatPedas: 1, anggaran: 15000 },
+  })
+  assert.equal(mood.status, 400)
+  assert.equal(mood.json.galat.rincian[0].field, 'mood')
+
   const pedas = await panggil('POST', '/rekomendasi', {
     body: { mood: 'biasa', tingkatPedas: 5, anggaran: 15000 },
   })
@@ -701,6 +707,65 @@ test('rekomendasi (simulasi K9 turun): AI lambat melewati batas waktu → AI_TID
         assert.equal(r.json.data, null)
         assert.equal(r.json.kodeAlasan, 'AI_TIDAK_TERSEDIA')
       })
+    })
+  } finally {
+    await server.tutup()
+  }
+})
+
+// ===== POST /chat =====
+
+test('chat: pesan kosong atau melebihi 500 karakter → 400 dengan rincian field', async () => {
+  const kosong = await panggil('POST', '/chat', {
+    body: { pesan: '   ' },
+  })
+  assert.equal(kosong.status, 400)
+  assert.equal(kosong.json.galat.kode, 'MASUKAN_TIDAK_SAH')
+  assert.equal(kosong.json.galat.rincian[0].field, 'pesan')
+
+  const panjang = await panggil('POST', '/chat', {
+    body: { pesan: 'a'.repeat(501) },
+  })
+  assert.equal(panjang.status, 400)
+  assert.equal(panjang.json.galat.kode, 'MASUKAN_TIDAK_SAH')
+  assert.equal(panjang.json.galat.rincian[0].field, 'pesan')
+})
+
+test('chat: AI tak dikonfigurasi → 200 fallback sumberModel gagal tanpa error', async () => {
+  await denganAI(undefined, 8000, async () => {
+    const r = await panggil('POST', '/chat', {
+      body: { pesan: 'Lagi capek, budget 15rb' },
+    })
+    assert.equal(r.status, 200)
+    assert.equal(r.json.data.sumberModel, 'gagal')
+    assert.equal(r.json.data.preferensi, null)
+    assert.deepEqual(r.json.data.pilihan, [])
+  })
+})
+
+test('chat: jawaban AI sah → paket diverifikasi ulang terhadap DB dan paket melampaui anggaran disaring', async () => {
+  const server = await serverAI({
+    balasan: 'Ini rekomendasi hangat untukmu.',
+    sumber_model: 'llm',
+    preferensi: { mood: 'capek', tingkat_pedas: 0, anggaran: 15000 },
+    rekomendasi: [
+      { items: [{ menu_id: 'L05' }, { menu_id: 'S07' }], sumber_model: 'llm', alasan: 'Paket cocok.' },
+      { items: [{ menu_id: 'L06' }, { menu_id: 'S05' }], sumber_model: 'llm', alasan: 'Terlalu mahal.' },
+      { items: [{ menu_id: 'L99' }, { menu_id: 'S07' }], sumber_model: 'llm', alasan: 'Menu tidak ada.' },
+    ],
+  })
+  try {
+    await denganAI(server.url, 8000, async () => {
+      const r = await panggil('POST', '/chat', {
+        body: { pesan: 'Lagi capek, tidak pedas, budget 15rb' },
+      })
+      assert.equal(r.status, 200)
+      assert.equal(r.json.data.balasan, 'Ini rekomendasi hangat untukmu.')
+      assert.equal(r.json.data.sumberModel, 'llm')
+      assert.deepEqual(r.json.data.preferensi, { mood: 'capek', tingkatPedas: 0, anggaran: 15000 })
+      assert.equal(r.json.data.pilihan.length, 1)
+      assert.equal(r.json.data.pilihan[0].totalHarga, 14500)
+      assert.equal(r.json.data.pilihan[0].alasan, 'Paket cocok.')
     })
   } finally {
     await server.tutup()

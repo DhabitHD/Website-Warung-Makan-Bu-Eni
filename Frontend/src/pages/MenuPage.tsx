@@ -23,7 +23,7 @@ import { formatRupiah } from '@/lib/currency'
 import { pesanGalat } from '@/services/api'
 import type { FilterKategori, MenuItem } from '@/types/menu'
 
-const FILTERS: FilterKategori[] = ['semua', 'lauk', 'sayur', 'rekomendasi']
+const FILTERS: FilterKategori[] = ['rekomendasi', 'semua', 'lauk', 'sayur']
 
 export function MenuPage() {
   const {
