@@ -14,7 +14,7 @@ const LABEL: Record<FilterKategori, string> = {
   sayur: 'Sayur',
 }
 
-/** Chip filter kategori: Semua | Lauk | Sayur | Rekomendasi. */
+/** Chip filter kategori: Rekomendasi | Semua | Lauk | Sayur. */
 export function CategoryChip({ kategori, aktif, onSelect }: CategoryChipProps) {
   return (
     <button
