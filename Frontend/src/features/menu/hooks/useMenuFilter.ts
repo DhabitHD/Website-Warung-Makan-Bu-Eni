@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useDaftarMenu } from './useMenu'
-import type { FilterKategori, MenuItem } from '@/types/menu'
+import type { FilterKategori, KategoriMenu, MenuItem } from '@/types/menu'
 
 const LABEL_KATEGORI: Record<FilterKategori, string> = {
+  rekomendasi: 'Rekomendasi',
   semua: 'Semua',
   lauk: 'Lauk',
   sayur: 'Sayur',
@@ -12,7 +13,7 @@ export interface GroupedMenu {
   /** Hasil pencarian & filter saat ini. */
   hasil: MenuItem[]
   /** Group per kategori yang tidak kosong, untuk section "01 / Lauk". */
-  grup: { kategori: Exclude<FilterKategori, 'semua'>; label: string; nomor: string; menu: MenuItem[] }[]
+  grup: { kategori: KategoriMenu; label: string; nomor: string; menu: MenuItem[] }[]
   pencarian: string
   setPencarian: (value: string) => void
   kategori: FilterKategori
@@ -37,6 +38,7 @@ export function useMenuFilter(): GroupedMenu {
   const items = useMemo(() => data ?? [], [data])
 
   const hasil = useMemo(() => {
+    if (kategori === 'rekomendasi') return []
     const kata = pencarian.trim().toLowerCase()
     return items.filter((menu) => {
       const cocokKategori = kategori === 'semua' || menu.kategori === kategori
@@ -46,7 +48,7 @@ export function useMenuFilter(): GroupedMenu {
   }, [pencarian, kategori, items])
 
   const grup = useMemo(() => {
-    const urutan: Exclude<FilterKategori, 'semua'>[] = ['lauk', 'sayur']
+    const urutan: KategoriMenu[] = ['lauk', 'sayur']
     return urutan
       .map((kat, index) => ({
         kategori: kat,

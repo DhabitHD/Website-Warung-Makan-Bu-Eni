@@ -27,5 +27,5 @@ export interface MenuItem {
   tersedia?: boolean
 }
 
-/** Daftar kategori untuk filter, 'semua' berarti tanpa filter. */
-export type FilterKategori = KategoriMenu | 'semua'
+/** Daftar kategori untuk filter, 'semua' berarti seluruh menu, 'rekomendasi' tab saran AI. */
+export type FilterKategori = KategoriMenu | 'semua' | 'rekomendasi'
