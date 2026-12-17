@@ -125,7 +125,10 @@ def bangun_prompt_daftar_alasan(
         "2. Variasikan kalimat antar paket agar tidak monoton.\n"
         "3. Jangan membuat klaim kesehatan, gizi, atau bahwa makanan memperbaiki suasana hati.\n"
         "4. Jangan menyebut menu atau harga di luar data paket tersebut.\n"
-        "5. Jangan memakai emoji, markdown, atau nomor urut di awal kalimat."
+        "5. Jangan memakai emoji, markdown, atau nomor urut di awal kalimat.\n"
+        "Contoh gaya keluaran yang konsisten:\n"
+        '["Ayam Goreng dan Kuah Bobor pas untuk suasana capek karena kuahnya hangat dengan total Rp14.500.", '
+        '"Kalau mau yang manis gurih, Ayam Bacem bersama Sop Bening bisa jadi pilihan nyaman seharga Rp17.000."]'
     )
 
 
@@ -424,7 +427,16 @@ def bangun_prompt_chat(
         "2. Sebutkan HANYA menu dan harga yang ada pada daftar di atas.\n"
         "3. Jangan mengklaim makanan dapat menyembuhkan penyakit atau memperbaiki kondisi psikologis; "
         "gunakan ungkapan aman seperti hangat, gurih, atau nyaman dinikmati saat santai.\n"
-        "4. Jangan memakai emoji, markdown, tanda bintang, atau daftar berpoin."
+        "4. Jangan memakai emoji, markdown, tanda bintang, atau daftar berpoin.\n"
+        "Contoh gaya balasan (few-shot):\n"
+        "Pembeli: Lagi capek banget, budget 15rb.\n"
+        "Asisten: Untuk kamu yang lagi capek, kamu bisa coba Ayam Goreng dengan Kuah Bobor seharga "
+        "Rp14.500 yang kuahnya hangat dan nyaman dinikmati. Alternatif hemat lainnya ada Bandeng Goreng "
+        "dan Kuah Bobor seharga Rp12.500.\n"
+        "Pembeli: Pengen yang pedas banget dong.\n"
+        "Asisten: Buat kamu pencinta pedas, Pindang Balado dipadu Kuah Lombok Ijo seharga Rp15.000 "
+        "punya rasa pedas mantap dengan kuah segar. Kamu juga bisa pilih Telur Balado dan Kuah Lombok Ijo "
+        "seharga Rp12.000."
     )
 
 
