@@ -190,61 +190,136 @@ ruteRekomendasi.post('/', async (req, res) => {
       return
     }
 
-    // 5. Uraikan jawaban dengan toleran; bentuk tak dikenal = AI_TIDAK_TERSEDIA.
-    const isi = (await jawaban.json().catch(() => null)) as {
+    // 5. Uraikan jawaban dengan toleran (mendukung daftar `rekomendasi` hingga
+    // 3 paket maupun bentuk tunggal lama); bentuk tak dikenal = AI_TIDAK_TERSEDIA.
+    interface PaketMentahAi {
       items?: Array<{ menu_id?: unknown; menuId?: unknown; jumlah?: unknown }>
       sumber_model?: unknown
       alasan?: unknown
-    } | null
+    }
+    const isi = (await jawaban.json().catch(() => null)) as
+      | (PaketMentahAi & { rekomendasi?: unknown })
+      | null
 
-    const mentah = Array.isArray(isi?.items) ? isi!.items! : null
-    if (!mentah || mentah.length === 0) {
+    const daftarPaketMentah: PaketMentahAi[] =
+      Array.isArray(isi?.rekomendasi) && isi!.rekomendasi.length > 0
+        ? (isi!.rekomendasi.slice(0, 3) as PaketMentahAi[])
+        : isi
+          ? [isi]
+          : []
+
+    if (daftarPaketMentah.length === 0) {
       await balasGagal('AI_TIDAK_TERSEDIA')
       return
     }
 
-    const diminta = new Map<string, number>()
-    for (const baris of mentah) {
-      const id = typeof baris.menu_id === 'string' ? baris.menu_id : typeof baris.menuId === 'string' ? baris.menuId : null
-      const jumlah = typeof baris.jumlah === 'number' ? baris.jumlah : 1
-      if (!id || !Number.isInteger(jumlah) || jumlah < 1 || jumlah > 50) {
-        await balasGagal('AI_TIDAK_TERSEDIA')
-        return
-      }
-      diminta.set(id, (diminta.get(id) ?? 0) + jumlah)
+    interface PaketTerurai {
+      diminta: Map<string, number>
+      ids: string[]
+      kunci: string
+      sumberModel: 'fine-tune' | 'llm'
+      alasan: string
     }
 
-    // 6. Periksa ulang terhadap PostgreSQL: id ada, tersedia, total ≤ anggaran.
-    const ids = [...diminta.keys()]
+    const sumberDefault: 'fine-tune' | 'llm' =
+      isi?.sumber_model === 'fine-tune' || isi?.sumber_model === 'llm' ? isi.sumber_model : 'llm'
+    const alasanDefault = `Kombinasi disusun untuk suasana ${labelMood(data.mood).toLowerCase()} dengan pedas tingkat ${data.tingkatPedas} dalam anggaran Rp${data.anggaran.toLocaleString('id-ID')}.`
+
+    const paketTerurai: PaketTerurai[] = []
+    const kunciTerpakai = new Set<string>()
+    const semuaId = new Set<string>()
+
+    for (const paket of daftarPaketMentah) {
+      const mentah = Array.isArray(paket?.items) ? paket.items : null
+      if (!mentah || mentah.length === 0) continue
+
+      const diminta = new Map<string, number>()
+      let validStruktur = true
+      for (const baris of mentah) {
+        const id =
+          typeof baris?.menu_id === 'string'
+            ? baris.menu_id
+            : typeof baris?.menuId === 'string'
+              ? baris.menuId
+              : null
+        const jumlah = typeof baris?.jumlah === 'number' ? baris.jumlah : 1
+        if (!id || !Number.isInteger(jumlah) || jumlah < 1 || jumlah > 50) {
+          validStruktur = false
+          break
+        }
+        diminta.set(id, (diminta.get(id) ?? 0) + jumlah)
+      }
+      if (!validStruktur || diminta.size === 0) continue
+
+      const ids = [...diminta.keys()]
+      const kunci = [...ids].sort().join('|')
+      if (kunciTerpakai.has(kunci)) continue
+      kunciTerpakai.add(kunci)
+      for (const id of ids) semuaId.add(id)
+
+      const sumberModel =
+        paket.sumber_model === 'fine-tune' || paket.sumber_model === 'llm'
+          ? paket.sumber_model
+          : sumberDefault
+      const alasan =
+        typeof paket.alasan === 'string' && paket.alasan.trim() !== ''
+          ? paket.alasan.trim()
+          : typeof isi?.alasan === 'string' && isi.alasan.trim() !== ''
+            ? isi.alasan.trim()
+            : alasanDefault
+
+      paketTerurai.push({ diminta, ids, kunci, sumberModel, alasan })
+    }
+
+    if (paketTerurai.length === 0) {
+      await balasGagal('AI_TIDAK_TERSEDIA')
+      return
+    }
+
+    // 6. Periksa ulang terhadap PostgreSQL: id ada, tersedia, total <= anggaran.
     const { rows: barisMenu } = await pool.query<MenuRow>(
       'SELECT id, nama, kategori, harga, porsi, foto, keterangan_rasa, tersedia FROM menu WHERE id = ANY($1::text[])',
-      [ids],
+      [[...semuaId]],
     )
     const menu = new Map(barisMenu.map((b) => [b.id, b]))
-    const sah = ids.every((id) => menu.get(id)?.tersedia === true)
-    const totalHarga = sah
-      ? ids.reduce((total, id) => total + Number(menu.get(id)!.harga) * diminta.get(id)!, 0)
-      : 0
 
-    if (!sah || totalHarga > data.anggaran) {
+    const pilihanSah = paketTerurai
+      .map((paket) => {
+        const sah = paket.ids.every((id) => menu.get(id)?.tersedia === true)
+        if (!sah) return null
+        const totalHarga = paket.ids.reduce(
+          (total, id) => total + Number(menu.get(id)!.harga) * paket.diminta.get(id)!,
+          0,
+        )
+        if (totalHarga > data.anggaran) return null
+        return {
+          ids: paket.ids,
+          items: paket.ids.map((id) => ({
+            menuId: id,
+            nama: menu.get(id)!.nama,
+            harga: Number(menu.get(id)!.harga),
+            kategori: menu.get(id)!.kategori as 'lauk' | 'sayur',
+          })),
+          totalHarga,
+          alasan: paket.alasan,
+          sumberModel: paket.sumberModel,
+        }
+      })
+      .filter((p): p is NonNullable<typeof p> => p !== null)
+
+    if (pilihanSah.length === 0) {
       await balasGagal('AI_TIDAK_TERSEDIA')
       return
     }
 
-    // 7. Sukses: catat riwayat lalu balas. (Pemeriksaan pedas menyusul saat
-    // atribut pedas dari dataset tersedia di tabel menu.)
-    const sumberModel =
-      isi?.sumber_model === 'fine-tune' || isi?.sumber_model === 'llm' ? isi.sumber_model : 'llm'
-    const alasanAi = typeof isi?.alasan === 'string' && isi.alasan.trim() !== ''
-      ? isi.alasan
-      : `Kombinasi disusun untuk suasana ${labelMood(data.mood).toLowerCase()} dengan pedas tingkat ${data.tingkatPedas} dalam anggaran Rp${data.anggaran.toLocaleString('id-ID')}.`
-
+    // 7. Sukses: catat paket utama ke riwayat lalu balas seluruh pilihan sah.
+    const utama = pilihanSah[0]!
     const riwayatId = await catatRiwayat({
       ...pilihan,
-      hasilMenuIds: ids,
-      totalHarga,
-      alasan: alasanAi,
-      sumberModel,
+      hasilMenuIds: utama.ids,
+      totalHarga: utama.totalHarga,
+      alasan: utama.alasan,
+      sumberModel: utama.sumberModel,
       kodeAlasan: null,
       latensiMs: Date.now() - mulai,
     })
@@ -252,15 +327,16 @@ ruteRekomendasi.post('/', async (req, res) => {
     res.status(200).json({
       data: {
         riwayatId,
-        items: ids.map((id) => ({
-          menuId: id,
-          nama: menu.get(id)!.nama,
-          harga: Number(menu.get(id)!.harga),
-          kategori: menu.get(id)!.kategori as 'lauk' | 'sayur',
+        items: utama.items,
+        totalHarga: utama.totalHarga,
+        alasan: utama.alasan,
+        sumberModel: utama.sumberModel,
+        pilihan: pilihanSah.map(({ items, totalHarga, alasan, sumberModel }) => ({
+          items,
+          totalHarga,
+          alasan,
+          sumberModel,
         })),
-        totalHarga,
-        alasan: alasanAi,
-        sumberModel,
       },
     })
   } catch {

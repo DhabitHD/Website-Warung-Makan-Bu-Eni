@@ -613,6 +613,38 @@ test('rekomendasi (simulasi K9 turun): jawaban AI sah → sukses setelah pemerik
         assert.equal(rj.sumber_model, 'fine-tune')
         assert.equal(rj.kode_alasan, null)
         assert.equal(rj.total_harga, 14500)
+        assert.equal(r.json.data.pilihan.length, 1)
+      })
+    })
+  } finally {
+    await server.tutup()
+  }
+})
+
+test('rekomendasi (simulasi K9 turun): jawaban AI 3 kombinasi sah -> seluruh pilihan diverifikasi dan dikembalikan', async () => {
+  const server = await serverAI({
+    items: [{ menu_id: 'L05' }, { menu_id: 'S07' }],
+    sumber_model: 'llm',
+    alasan: 'Alasan paket 1.',
+    rekomendasi: [
+      { items: [{ menu_id: 'L05' }, { menu_id: 'S07' }], sumber_model: 'llm', alasan: 'Alasan paket 1.' },
+      { items: [{ menu_id: 'L02' }, { menu_id: 'S07' }], sumber_model: 'llm', alasan: 'Alasan paket 2.' },
+      { items: [{ menu_id: 'L01' }, { menu_id: 'S07' }], sumber_model: 'fine-tune', alasan: 'Alasan paket 3.' },
+    ],
+  })
+  try {
+    await denganK9Turun(async () => {
+      await denganAI(server.url, 8000, async () => {
+        const r = await panggil('POST', '/rekomendasi', {
+          body: { nomorMeja: 'A01', mood: 'capek', tingkatPedas: 1, anggaran: 20000 },
+        })
+        assert.equal(r.status, 200)
+        assert.notEqual(r.json.data, null)
+        assert.equal(r.json.data.pilihan.length, 3)
+        assert.equal(r.json.data.pilihan[0].alasan, 'Alasan paket 1.')
+        assert.equal(r.json.data.pilihan[1].alasan, 'Alasan paket 2.')
+        assert.equal(r.json.data.pilihan[2].alasan, 'Alasan paket 3.')
+        assert.equal(r.json.data.pilihan[0].totalHarga, 14500)
       })
     })
   } finally {
