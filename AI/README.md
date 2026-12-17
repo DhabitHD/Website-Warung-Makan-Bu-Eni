@@ -144,6 +144,22 @@ Contoh balasan saat tidak ada kandidat yang memenuhi anggaran atau batas pedas (
 }
 ```
 
+### `POST /chat`
+
+Endpoint chatbot hybrid (parser lokal untuk mengekstrak `mood`, `tingkat_pedas`, dan `anggaran` dari pesan bebas -> mesin ML `RandomForestRegressor` memilih hingga 3 paket -> 1 panggilan Gemini LLM untuk menyusun balasan ramah, otomatis fallback ke template jika gagal).
+
+Contoh permintaan:
+
+```json
+{
+  "pesan": "saya lagi sedih dan saya ingin makan yang tidak pedas, enaknya makan apa yaa",
+  "menu_tersedia": [
+    {"id": "L06", "nama": "Ayam Bacem", "kategori": "lauk", "harga": 12000},
+    {"id": "S07", "nama": "Sop Bening", "kategori": "sayur", "harga": 5000}
+  ]
+}
+```
+
 ## Pemecah Seri (Tie-Breaker)
 
 Model ML dilatih dari skor kebijakan dataset v4 yang memakai atribut rasa dan bentuk biner (0 atau 1), sehingga banyak skenario memiliki beberapa kombinasi dengan skor tertinggi yang sama.

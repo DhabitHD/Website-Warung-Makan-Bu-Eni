@@ -59,3 +59,24 @@ class ResponsRekomendasi(BaseModel):
 
 class ResponsKesehatan(BaseModel):
     status: Literal["ok"] = "ok"
+
+
+class PermintaanChat(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    pesan: str = Field(..., min_length=1, max_length=500)
+    menu_tersedia: list[MenuTersedia]
+    jumlah_paket: StrictInt = Field(default=3, ge=1, le=5)
+
+
+class PreferensiTerdeteksi(BaseModel):
+    mood: str
+    tingkat_pedas: int
+    anggaran: int
+
+
+class ResponsChat(BaseModel):
+    balasan: str
+    sumber_model: Literal["fine-tune", "llm", "aturan"] = "fine-tune"
+    preferensi: PreferensiTerdeteksi
+    rekomendasi: list[PaketRekomendasi] = Field(default_factory=list)

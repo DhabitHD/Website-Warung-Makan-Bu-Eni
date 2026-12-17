@@ -6,8 +6,9 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 
+from app.chat import PembuatBalasanChatLLM, jawab_chat
 from app.data import DIREKTORI_DATA, muat_data
-from app.llm import buat_daftar_alasan_gemini
+from app.llm import buat_balasan_chat_gemini, buat_daftar_alasan_gemini
 from app.mesin import (
     PembuatAlasanLLM,
     PembuatDaftarAlasanLLM,
@@ -18,7 +19,10 @@ from app.model_ml import JALUR_MODEL, muat_model
 from app.skema import (
     ItemRekomendasi,
     PaketRekomendasi,
+    PermintaanChat,
     PermintaanRekomendasi,
+    PreferensiTerdeteksi,
+    ResponsChat,
     ResponsKesehatan,
     ResponsRekomendasi,
     buat_skema_permintaan,
@@ -62,6 +66,7 @@ def buat_aplikasi(
     jalur_model: Path | None = None,
     pembuat_alasan_llm: PembuatAlasanLLM | None = None,
     pembuat_daftar_alasan_llm: PembuatDaftarAlasanLLM | None = buat_daftar_alasan_gemini,
+    pembuat_balasan_chat: PembuatBalasanChatLLM | None = buat_balasan_chat_gemini,
 ) -> FastAPI:
     _muat_env_lokal()
     konfigurasi = muat_data(direktori_data or DIREKTORI_DATA)
@@ -127,6 +132,43 @@ def buat_aplikasi(
         response_model=ResponsRekomendasi,
         dependencies=[Depends(verifikasi_kunci_api)],
     )(tangani_rekomendasi)
+
+    @aplikasi.post(
+        "/chat",
+        response_model=ResponsChat,
+        dependencies=[Depends(verifikasi_kunci_api)],
+    )
+    def tangani_chat(permintaan: PermintaanChat) -> ResponsChat:
+        model_aktif = model_ml if mode_skor_aktif() == "model" else None
+        hasil = jawab_chat(
+            pesan=permintaan.pesan,
+            menu_tersedia=permintaan.menu_tersedia,
+            konfigurasi=konfigurasi,
+            model=model_aktif,
+            pembuat_balasan_chat=pembuat_balasan_chat,
+            jumlah_paket=permintaan.jumlah_paket,
+        )
+        daftar_respons = [
+            PaketRekomendasi(
+                items=[
+                    ItemRekomendasi(menu_id=paket.kandidat.lauk_id, jumlah=1),
+                    ItemRekomendasi(menu_id=paket.kandidat.sayur_id, jumlah=1),
+                ],
+                sumber_model=paket.sumber_model,
+                alasan=paket.alasan,
+            )
+            for paket in hasil.daftar_paket
+        ]
+        return ResponsChat(
+            balasan=hasil.balasan,
+            sumber_model=hasil.sumber_model,
+            preferensi=PreferensiTerdeteksi(
+                mood=hasil.preferensi.mood,
+                tingkat_pedas=hasil.preferensi.tingkat_pedas,
+                anggaran=hasil.preferensi.anggaran,
+            ),
+            rekomendasi=daftar_respons,
+        )
 
     return aplikasi
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
@@ -11,6 +12,7 @@ import httpx
 from app.data import KebijakanMood
 
 if TYPE_CHECKING:
+    from app.chat import PreferensiChat
     from app.mesin import KandidatKombinasi
 
 LOGGER = logging.getLogger(__name__)
@@ -205,6 +207,8 @@ def _panggil_gemini(
     }
     if "2.5" in model:
         konfigurasi_generasi["thinkingConfig"] = {"thinkingBudget": 0}
+    elif "gemini-3" in model:
+        konfigurasi_generasi["thinkingConfig"] = {"thinkingLevel": "MINIMAL"}
     if konfigurasi_tambahan:
         konfigurasi_generasi.update(konfigurasi_tambahan)
 
@@ -257,13 +261,20 @@ def _kirim_dengan_fallback_model(
         ):
             daftar_model.append(kandidat_model)
 
+    batas_waktu = time.monotonic() + timeout
+
     for indeks, nama_model in enumerate(daftar_model):
+        sisa_detik = batas_waktu - time.monotonic()
+        if indeks > 0 and sisa_detik < 1.5 and transport is None:
+            LOGGER.warning("Sisa waktu tidak cukup untuk mencoba model cadangan; memakai template.")
+            return None
+        timeout_coba = timeout if transport is not None else max(1.5, sisa_detik)
         try:
             return _panggil_gemini(
                 nama_model,
                 prompt,
                 kunci_api,
-                timeout,
+                timeout_coba,
                 transport,
                 konfigurasi_tambahan=konfigurasi_tambahan,
                 maks_token=maks_token,
@@ -287,6 +298,20 @@ def _kirim_dengan_fallback_model(
                 galat.response.status_code,
                 nama_model,
                 f", {detail}" if detail else "",
+            )
+            return None
+        except httpx.TimeoutException as galat:
+            if indeks + 1 < len(daftar_model):
+                LOGGER.warning(
+                    "Model Gemini %s timeout (%s); mencoba model cadangan %s.",
+                    nama_model,
+                    type(galat).__name__,
+                    daftar_model[indeks + 1],
+                )
+                continue
+            LOGGER.warning(
+                "Gagal mengambil alasan dari Gemini (%s); memakai template.",
+                type(galat).__name__,
             )
             return None
         except (httpx.HTTPError, ValueError) as galat:
@@ -356,3 +381,74 @@ def buat_daftar_alasan_gemini(
     if data is None:
         return None
     return _ekstrak_daftar_teks_gemini(data, len(daftar_kandidat))
+
+
+def bangun_prompt_chat(
+    pesan_pengguna: str,
+    daftar_kandidat: Sequence[KandidatKombinasi],
+    preferensi: PreferensiChat,
+    kebijakan: KebijakanMood,
+) -> str:
+    pedas_pilihan = LABEL_PEDAS.get(
+        preferensi.tingkat_pedas, f"tingkat {preferensi.tingkat_pedas}"
+    )
+    baris_paket: list[str] = []
+    for nomor, kandidat in enumerate(daftar_kandidat, start=1):
+        kecocokan = _ringkas_kecocokan(kandidat, kebijakan)
+        pedas_paket = LABEL_PEDAS.get(
+            kandidat.pedas_kombinasi, f"tingkat {kandidat.pedas_kombinasi}"
+        )
+        baris_paket.append(
+            f"- Pilihan {nomor}: {kandidat.nama_lauk} (Rp{_format_rupiah(kandidat.harga_lauk)}) + "
+            f"{kandidat.nama_sayur} (Rp{_format_rupiah(kandidat.harga_sayur)}), "
+            f"total Rp{_format_rupiah(kandidat.total_harga)}, {pedas_paket}, kecocokan: {kecocokan}."
+        )
+
+    teks_paket = "\n".join(baris_paket)
+    info_anggaran = (
+        f"anggaran Rp{_format_rupiah(preferensi.anggaran)}"
+        if preferensi.anggaran_terdeteksi
+        else "anggaran fleksibel"
+    )
+    return (
+        "Kamu adalah asisten warung makan rumahan bernama Warung Makan Bu Eni. "
+        "Jawab pesan pembeli dengan ramah, hangat, dan santai dalam bahasa Indonesia "
+        "(2 sampai 3 kalimat singkat, maksimal 380 karakter), sapa pembeli dengan kata 'kamu'.\n"
+        f"Pesan pembeli: {pesan_pengguna}\n"
+        f"Preferensi terdeteksi: suasana hati {preferensi.mood}, batas pedas {pedas_pilihan}, {info_anggaran}.\n"
+        "Daftar paket resmi yang boleh kamu rekomendasikan:\n"
+        f"{teks_paket}\n"
+        "Aturan wajib:\n"
+        "1. Awali dengan merespons kondisi/keinginan pembeli secara ramah, lalu rekomendasikan "
+        "Pilihan 1 beserta total harganya (dan boleh sebut singkat Pilihan 2/3 sebagai alternatif).\n"
+        "2. Sebutkan HANYA menu dan harga yang ada pada daftar di atas.\n"
+        "3. Jangan mengklaim makanan dapat menyembuhkan penyakit atau memperbaiki kondisi psikologis; "
+        "gunakan ungkapan aman seperti hangat, gurih, atau nyaman dinikmati saat santai.\n"
+        "4. Jangan memakai emoji, markdown, tanda bintang, atau daftar berpoin."
+    )
+
+
+def buat_balasan_chat_gemini(
+    pesan_pengguna: str,
+    daftar_kandidat: Sequence[KandidatKombinasi],
+    preferensi: PreferensiChat,
+    kebijakan: KebijakanMood,
+    transport: httpx.BaseTransport | None = None,
+) -> str | None:
+    if not daftar_kandidat:
+        return None
+    kunci_api = os.getenv("GEMINI_API_KEY", "").strip()
+    if not kunci_api:
+        return None
+
+    prompt = bangun_prompt_chat(pesan_pengguna, daftar_kandidat, preferensi, kebijakan)
+    data = _kirim_dengan_fallback_model(prompt, kunci_api, transport, maks_token=220)
+    if data is None:
+        return None
+    mentah = _ambil_teks_mentah_gemini(data)
+    if mentah is None:
+        return None
+    teks = " ".join(mentah.split()).strip("\"' ")
+    if len(teks) < 15 or len(teks) > 520:
+        return None
+    return teks
