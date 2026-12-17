@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { labelMood, pesanKodeAlasan, MOOD } from '../lib/rekomendasi'
 import { rekomendasiSchema, type RekomendasiFormValues } from '../schemas/rekomendasi'
 import { mintaRekomendasi } from '../services/rekomendasi.service'
-import type { TanggapanRekomendasi } from '../types'
+import type { PaketRekomendasi, TanggapanRekomendasi } from '../types'
 
 const KELAS_SELECT =
   'h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-ink focus:border-brand focus:ring-2 focus:ring-brand/20 focus:outline-none aria-invalid:border-destructive'
@@ -63,13 +63,40 @@ export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
   })
 
   const hasil: TanggapanRekomendasi | undefined = mutasi.data
+  const daftarPaket: PaketRekomendasi[] = hasil?.data
+    ? hasil.data.pilihan && hasil.data.pilihan.length > 0
+      ? hasil.data.pilihan
+      : [
+          {
+            items: hasil.data.items,
+            totalHarga: hasil.data.totalHarga,
+            alasan: hasil.data.alasan,
+            sumberModel: hasil.data.sumberModel,
+          },
+        ]
+    : []
   const menuUrl = nomorMeja ? `/menu?table=${encodeURIComponent(nomorMeja)}` : '/menu'
 
-  function tambahKeKeranjang(id: string) {
+  function tambahKeKeranjang(kunciItem: string, id: string) {
     const ditemukan = menu.find((item) => item.id === id)
     if (!ditemukan) return
     tambah(ditemukan)
-    setDitambahkan((daftar) => [...daftar, id])
+    setDitambahkan((daftar) => (daftar.includes(kunciItem) ? daftar : [...daftar, kunciItem]))
+  }
+
+  function tambahSatuPaket(indeksPaket: number, paket: PaketRekomendasi) {
+    const kunciBaru: string[] = []
+    for (const item of paket.items) {
+      const kunci = `${indeksPaket}:${item.menuId}`
+      if (ditambahkan.includes(kunci)) continue
+      const ditemukan = menu.find((m) => m.id === item.menuId)
+      if (!ditemukan) continue
+      tambah(ditemukan)
+      kunciBaru.push(kunci)
+    }
+    if (kunciBaru.length > 0) {
+      setDitambahkan((daftar) => [...daftar, ...kunciBaru])
+    }
   }
 
   return (
@@ -196,50 +223,104 @@ export function RekomendasiForm({ nomorMeja }: RekomendasiFormProps) {
         </div>
       )}
 
-      {hasil?.data && (
-        <div className="mt-5 rounded-lg border border-border bg-surface p-4" role="status">
-          <p className="text-sm text-muted-foreground">{hasil.data.alasan}</p>
-          <ul className="mt-3 divide-y divide-border">
-            {hasil.data.items.map((item) => {
-              const sudahDitambahkan = ditambahkan.includes(item.menuId)
+      {daftarPaket.length > 0 && (
+        <div className="mt-5 space-y-4" role="status">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {daftarPaket.length} pilihan kombinasi untukmu
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Jumlah porsi bisa diubah di keranjang sebelum checkout.
+            </p>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {daftarPaket.map((paket, indeksPaket) => {
+              const semuaSudahDitambahkan = paket.items.every((item) =>
+                ditambahkan.includes(`${indeksPaket}:${item.menuId}`),
+              )
               return (
-                <li key={item.menuId} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-ink">{item.nama}</p>
-                    <p className="text-xs text-muted-foreground">Rp{formatRupiah(item.harga)}</p>
+                <div
+                  key={`${indeksPaket}-${paket.items.map((item) => item.menuId).join('-')}`}
+                  className="flex flex-col justify-between rounded-lg border border-border bg-surface p-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+                        Pilihan {indeksPaket + 1}
+                      </span>
+                      <span className="font-display text-lg font-medium text-ink">
+                        {formatRupiahFull(paket.totalHarga)}
+                      </span>
+                    </div>
+                    <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                      {paket.alasan}
+                    </p>
+                    <ul className="mt-3 divide-y divide-border border-t border-border">
+                      {paket.items.map((item) => {
+                        const kunciItem = `${indeksPaket}:${item.menuId}`
+                        const sudahDitambahkan = ditambahkan.includes(kunciItem)
+                        return (
+                          <li
+                            key={kunciItem}
+                            className="flex items-center justify-between gap-2 py-2.5"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-ink">{item.nama}</p>
+                              <p className="text-xs text-muted-foreground">
+                                Rp{formatRupiah(item.harga)}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => tambahKeKeranjang(kunciItem, item.menuId)}
+                              disabled={sudahDitambahkan}
+                            >
+                              {sudahDitambahkan ? (
+                                <>
+                                  <Check className="size-4" aria-hidden="true" />
+                                  Ditambahkan
+                                </>
+                              ) : (
+                                <>
+                                  <Plus className="size-4" aria-hidden="true" />
+                                  Tambah
+                                </>
+                              )}
+                            </Button>
+                          </li>
+                        )
+                      })}
+                    </ul>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => tambahKeKeranjang(item.menuId)}
-                    disabled={sudahDitambahkan}
-                  >
-                    {sudahDitambahkan ? (
-                      <>
-                        <Check className="size-4" aria-hidden="true" />
-                        Ditambahkan
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="size-4" aria-hidden="true" />
-                        Tambah
-                      </>
-                    )}
-                  </Button>
-                </li>
+
+                  <div className="mt-3 border-t border-border pt-3">
+                    <Button
+                      type="button"
+                      variant={semuaSudahDitambahkan ? 'outline' : 'default'}
+                      size="sm"
+                      className="w-full"
+                      onClick={() => tambahSatuPaket(indeksPaket, paket)}
+                      disabled={semuaSudahDitambahkan}
+                    >
+                      {semuaSudahDitambahkan ? (
+                        <>
+                          <Check className="size-4" aria-hidden="true" />
+                          Paket ditambahkan
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="size-4" aria-hidden="true" />
+                          Tambah paket ini
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
               )
             })}
-          </ul>
-          <div className="mt-3 flex items-end justify-between gap-3 border-t border-border pt-3">
-            <span className="text-sm text-muted-foreground">Total kombinasi</span>
-            <span className="font-display text-2xl font-medium text-ink">
-              {formatRupiahFull(hasil.data.totalHarga)}
-            </span>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Jumlah porsi bisa diubah di keranjang sebelum checkout.
-          </p>
         </div>
       )}
     </section>

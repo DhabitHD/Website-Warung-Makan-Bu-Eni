@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { rutePengeluaran } from './pengeluaran'
 import { ruteAuth } from './auth'
+import { ruteChat } from './chat'
 import { ruteHealth } from './health'
 import { ruteMenu } from './menu'
 import { rutePesanan } from './pesanan'
@@ -11,6 +12,7 @@ import { ruteRekomendasi } from './rekomendasi'
 export const ruteV1 = Router()
 
 ruteV1.use('/auth', ruteAuth)
+ruteV1.use('/chat', ruteChat)
 ruteV1.use('/health', ruteHealth)
 ruteV1.use('/menu', ruteMenu)
 ruteV1.use('/pesanan', rutePesanan)

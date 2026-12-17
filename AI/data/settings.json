@@ -1,0 +1,26 @@
+{
+  "seed": 206,
+  "anggaran_grid": [
+    6500,
+    7000,
+    7500,
+    8000,
+    9000,
+    10000,
+    11000,
+    12500,
+    15000,
+    17500,
+    19000,
+    20000
+  ],
+  "pilihan_pedas": [
+    0,
+    1,
+    2
+  ],
+  "bobot_mood": 70,
+  "bobot_pedas": 30,
+  "label_source": "mood_spice_policy_v1",
+  "note": "Bobot dan hubungan mood-menu adalah rancangan produk, bukan hasil pengamatan pembeli atau klaim psikologis."
+}
