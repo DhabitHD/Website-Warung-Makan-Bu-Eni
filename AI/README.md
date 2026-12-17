@@ -17,12 +17,12 @@ Nilai `sumber_model` yang dikembalikan:
 
 ## Cara Menjalankan dan Menguji
 
-Prasyarat: Python 3.10 atau lebih baru. Jalankan seluruh perintah dari folder `AI/`.
+Prasyarat: **Python 3.11 atau lebih baru** (`fastapi`, `uvicorn`, `numpy`, `pandas`, dan `scikit-learn` mensyaratkan Python 3.11+). Jalankan seluruh perintah dari folder `AI/`.
 
 ```bash
 cd AI
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate       # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 ```
 
@@ -172,7 +172,8 @@ Berkas di `data/` dan `model/model.joblib` disalin langsung dari dataset v4 (`at
 
 ## Catatan integrasi dengan Backend
 
-1. `Backend/src/lib/rekomendasi.ts`: `DAFTAR_MOOD` masih kosong (K9). Untuk uji manual, isi sementara dengan `['biasa','capek','sedih','senang','stres']` dan kembalikan dengan `git checkout -- Backend/src/lib/rekomendasi.ts` sebelum commit apa pun.
+1. `Backend/src/lib/rekomendasi.ts`: `DAFTAR_MOOD` masih kosong (K9) untuk `POST /api/v1/rekomendasi`. Untuk uji manual form rekomendasi di `/cart`, isi sementara dengan `['biasa','capek','sedih','senang','stres']` dan kembalikan dengan `git checkout -- Backend/src/lib/rekomendasi.ts` sebelum commit apa pun. Endpoint chatbot `POST /api/v1/chat` langsung berjalan tanpa perlu mengubah `DAFTAR_MOOD`.
 2. `Backend/.env` (tidak ikut repo): set `AI_BASE_URL=http://localhost:8000` (dan `AI_API_KEY` bila diaktifkan).
 3. Nilai `sumber_model` bawaan pada fase ML/LLM adalah `"fine-tune"` (ML + template) atau `"llm"` (ML + Gemini), sehingga langsung cocok dengan batas `CHECK (sumber_model IN ('fine-tune', 'llm', 'gagal'))` pada tabel `riwayat_rekomendasi` di PostgreSQL.
 4. Contoh rekomendasi di `KONTRAK-API.md` memakai mood `"sedang"`, dataset memakai `"biasa"`. Perlu disamakan.
+5. `AI/.env` tidak ikut ke repo. Jika `GEMINI_API_KEY` belum diisi di lokal, seluruh fitur (ML `RandomForestRegressor`, 3 kombinasi, dan chatbot) tetap berjalan normal memakai template fallback (`sumber_model: "fine-tune"`). Untuk mengaktifkan kalimat Gemini LLM, buat API key gratis di Google AI Studio lalu simpan di `AI/.env` mengikuti `.env.example`.
