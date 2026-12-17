@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
+import { ChatbotWidget } from '@/features/checkout/components/ChatbotWidget'
 import { SiteHeader } from './SiteHeader'
 
 interface PageShellProps {
   children: ReactNode
 }
 
-/** Kerangka halaman: header + konten + footer. */
+/** Kerangka halaman: header + konten + footer + asisten menu mengambang. */
 export function PageShell({ children }: PageShellProps) {
   return (
     <div className="flex min-h-screen flex-col">
@@ -16,6 +17,7 @@ export function PageShell({ children }: PageShellProps) {
           © {new Date().getFullYear()} Warung Makan Bu Eni · Pesan cukup dengan scan QR
         </p>
       </footer>
+      <ChatbotWidget />
     </div>
   )
 }

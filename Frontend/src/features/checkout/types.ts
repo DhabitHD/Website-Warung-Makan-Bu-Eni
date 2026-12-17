@@ -110,3 +110,14 @@ export interface TanggapanRekomendasi {
   kodeAlasan?: KodeAlasanRekomendasi
   alasan?: string
 }
+
+export interface HasilChat {
+  balasan: string
+  sumberModel: 'fine-tune' | 'llm' | 'gagal'
+  preferensi: {
+    mood: string
+    tingkatPedas: number
+    anggaran: number
+  } | null
+  pilihan: PaketRekomendasi[]
+}
