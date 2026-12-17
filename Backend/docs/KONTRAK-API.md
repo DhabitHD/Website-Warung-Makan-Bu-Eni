@@ -141,6 +141,7 @@ Express mengubah `snake_case` (DB) menjadi `camelCase` (JSON). Frontend hanya me
 | `GET /rekap/menu-terlaris` | — | ✓ | Lanjutan |
 | `GET /rekap/pola-jam` | — | ✓ | Pelengkap |
 | `POST /rekomendasi` | ✓ | ✓ | Lanjutan (wajib, selesai 10 Des) |
+| `POST /chat` | ✓ | ✓ | Lanjutan (asisten percakapan menu) |
 | `POST /auth/login` | ✓ | — | Lanjutan (Inti memakai token statis, bagian 7) |
 
 Pengguna tanpa token yang mengakses endpoint pemilik menerima `401 TANPA_HAK` dan tidak mendapat data apa pun.
@@ -389,7 +390,7 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
 
 ## 6. Rekomendasi kombinasi (integrasi AI, Lanjutan)
 
-> **Status:** endpoint **sudah diterapkan** — validasi, pemeriksaan ulang harga/ketersediaan/anggaran, riwayat, timeout, dan fallback `kodeAlasan` berjalan. **Aktivasi menunggu K9**: daftar final `mood` diisi di `Backend/src/lib/rekomendasi.ts` (satu-satunya berkas yang perlu diubah); selama kosong, endpoint membalas `AI_TIDAK_TERSEDIA` dan mencatat setiap percobaan.
+> **Status:** endpoint **sudah diterapkan dan aktif** — daftar final 5 `mood` (`K9`: `biasa`, `senang`, `capek`, `sedih`, `stres`) sudah terisi di `Backend/src/lib/rekomendasi.ts`, lengkap dengan validasi, pemeriksaan ulang harga/ketersediaan/anggaran, riwayat, timeout, dan fallback `kodeAlasan`.
 
 ### 6.1 `POST /rekomendasi`
 
@@ -397,7 +398,7 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
 // permintaan
 {
   "nomorMeja": "A01",         // opsional di sini (keputusan wajib berlaku untuk POST /pesanan)
-  "mood": "sedang",    // nilai final menunggu AI (bagian 11)
+  "mood": "capek",            // biasa | senang | capek | sedih | stres (K9)
   "tingkatPedas": 1,          // 0 | 1 | 2
   "anggaran": 15000           // bilangan bulat Rupiah
 }
@@ -417,7 +418,18 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
     ],
     "totalHarga": 7000,       // dihitung ulang server dari harga PostgreSQL
     "alasan": "Cocok untuk suasana biasa dengan pedas tingkat 1 dan anggaran Rp15.000.",
-    "sumberModel": "fine-tune"
+    "sumberModel": "fine-tune",
+    "pilihan": [              // hingga 3 kombinasi sah (paket pertama sama dengan items/totalHarga di atas)
+      {
+        "items": [
+          { "menuId": "L02", "nama": "Tempe Garit", "harga": 2000, "kategori": "lauk" },
+          { "menuId": "S07", "nama": "Sop Bening", "harga": 5000, "kategori": "sayur" }
+        ],
+        "totalHarga": 7000,
+        "alasan": "Cocok untuk suasana biasa dengan pedas tingkat 1 dan anggaran Rp15.000.",
+        "sumberModel": "fine-tune"
+      }
+    ]
   }
 }
 ```
@@ -444,6 +456,46 @@ Basis `dibuatPada` (WIB), status ≠ `batal`, `data_uji = false`. Jam tanpa pesa
 3. **Setiap percobaan** dicatat ke `riwayat_rekomendasi`, termasuk yang gagal (`sumberModel = gagal` dengan `kodeAlasan`). Ini yang membuat uji "periksa riwayatnya di PostgreSQL" bisa dibuktikan.
 4. Timeout diatur lewat env `AI_TIMEOUT_MS` (usulan 8000). Galat jaringan dan timeout diperlakukan sama.
 5. Kunci API dan URL FastAPI hanya di variabel lingkungan server.
+
+### 6.3 `POST /chat`
+
+Asisten percakapan pembeli ("Tanya Menu") yang meneruskan pesan bebas ke layanan FastAPI (`/chat`), mendeteksi preferensi (`mood`, `tingkatPedas`, `anggaran`), lalu memverifikasi ulang paket rekomendasi terhadap PostgreSQL (`tersedia = true`, harga dari DB, dan `totalHarga <= preferensi.anggaran`).
+
+```jsonc
+// permintaan
+{
+  "pesan": "Lagi capek banget, tidak pedas, budget 15rb" // wajib, 1–500 karakter
+}
+```
+
+**Validasi (`400 MASUKAN_TIDAK_SAH`):** `pesan` kosong atau lebih dari 500 karakter.
+
+**Berhasil atau Fallback (`200`):**
+
+```jsonc
+{
+  "data": {
+    "balasan": "Untuk suasana capek tanpa pedas dengan anggaran Rp15.000, ini beberapa pilihan paket hangatnya.",
+    "sumberModel": "llm",       // "fine-tune" | "llm" | "gagal"
+    "preferensi": {             // null saat fallback / gagal
+      "mood": "capek",
+      "tingkatPedas": 0,
+      "anggaran": 15000
+    },
+    "pilihan": [                // hingga 3 paket sah; [] saat fallback
+      {
+        "items": [
+          { "menuId": "L05", "nama": "Ayam Goreng", "harga": 9500, "kategori": "lauk" },
+          { "menuId": "S07", "nama": "Sop Bening", "harga": 5000, "kategori": "sayur" }
+        ],
+        "totalHarga": 14500,
+        "alasan": "Ayam Goreng dan Sop Bening cocok untuk makan hangat setelah lelah.",
+        "sumberModel": "llm"
+      }
+    ]
+  }
+}
+```
 
 ---
 
