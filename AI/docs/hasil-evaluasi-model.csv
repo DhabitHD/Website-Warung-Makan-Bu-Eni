@@ -1,0 +1,5 @@
+model,mae_validation,mae_test,ndcg3_validation,ndcg3_test,terpilih
+Baseline konstan (rata-rata target train),2.397287e+01,2.589861e+01,0.857852,0.854629,tidak
+Regresi linear,1.642248e+01,1.706847e+01,0.937301,0.906212,tidak
+RandomForestRegressor (max_depth=6),7.302370e+00,6.345383e+00,0.971684,0.966592,tidak
+RandomForestRegressor (max_depth=None),6.062986e-15,1.293272e-14,1.000000,1.000000,ya

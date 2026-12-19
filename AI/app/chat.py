@@ -19,6 +19,125 @@ from app.skema import MenuTersedia
 ANGGARAN_CHAT_DEFAULT = 20000
 PEDAS_CHAT_DEFAULT = 1
 
+BALASAN_LUAR_KONTEKS = (
+    "Maaf, saya hanya bisa membantu rekomendasi menu lauk dan sayur di Warung Makan Bu Eni. "
+    "Coba ceritakan suasana hatimu, selera pedas, atau anggaran makanmu ya."
+)
+
+KATA_KUNCI_MAKANAN = (
+    "makan",
+    "makanan",
+    "menu",
+    "lauk",
+    "sayur",
+    "paket",
+    "warung",
+    "bu eni",
+    "lapar",
+    "laper",
+    "kenyang",
+    "enaknya",
+    "pesen",
+    "pesan",
+    "kuah",
+    "manis",
+    "goreng",
+    "gorengan",
+    "ayam",
+    "tempe",
+    "tahu",
+    "telur",
+    "bandeng",
+    "pindang",
+    "oseng",
+    "sop",
+    "bobor",
+    "balado",
+    "bacem",
+    "semur",
+    "ati",
+    "porsi",
+    "nasi",
+    "pedas",
+    "pedes",
+    "budget",
+    "anggaran",
+)
+
+KATA_KUNCI_SAPAAN = (
+    "halo",
+    "hai",
+    "hello",
+    "pagi",
+    "siang",
+    "sore",
+    "malam",
+    "permisi",
+    "assalamualaikum",
+)
+
+KATA_KUNCI_LUAR_KONTEKS = (
+    "presiden",
+    "menteri",
+    "pemilu",
+    "politik",
+    "partai",
+    "gubernur",
+    "dpr",
+    "python",
+    "javascript",
+    "coding",
+    "koding",
+    "program",
+    "algoritma",
+    "skrip",
+    "html",
+    "css",
+    "sql",
+    "debug",
+    "matematika",
+    "integral",
+    "turunan",
+    "persamaan",
+    "rumus",
+    "fisika",
+    "kimia",
+    "biologi",
+    "newton",
+    "sejarah",
+    "geografi",
+    "ibu kota",
+    "ibukota",
+    "planet",
+    "gravitasi",
+    "cuaca",
+    "saham",
+    "bitcoin",
+    "kripto",
+    "crypto",
+    "kurs",
+    "dolar",
+    "piala dunia",
+    "sepak bola",
+    "liga",
+    "film",
+    "musik",
+    "lagu",
+    "puisi",
+    "cerpen",
+    "translate",
+    "terjemahkan",
+    "bahasa inggris",
+    "obat",
+    "dokter",
+    "penyakit",
+    "demam",
+    "diagnosa",
+    "pengacara",
+    "pinjaman",
+    "investasi",
+)
+
 KATA_KUNCI_MOOD: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "sedih",
@@ -203,6 +322,40 @@ def susun_balasan_chat_fallback(
     return kalimat
 
 
+def _mengandung_kata(teks: str, daftar_kata: Sequence[str]) -> bool:
+    return any(re.search(rf"\b{re.escape(kata)}\b", teks) for kata in daftar_kata)
+
+
+def apakah_di_luar_konteks(pesan: str, preferensi: PreferensiChat) -> bool:
+    teks = " ".join(pesan.lower().split())
+    ada_konteks_warung = _mengandung_kata(teks, KATA_KUNCI_MAKANAN)
+
+    # Topik eksplisit di luar usaha (politik, koding, matematika, film, medis, dll.)
+    # ditolak kecuali pembeli jelas menyebut konteks makanan/menu warung.
+    if _mengandung_kata(teks, KATA_KUNCI_LUAR_KONTEKS) and not ada_konteks_warung:
+        return True
+
+    # Pertanyaan hitung-hitungan angka sederhana (mis. "25 dikali 48" atau "12 + 34").
+    if re.search(r"\b\d+\s*(?:\+|\-|\*|/|x|dikali|dibagi|ditambah|dikurang)\s*\d+\b", teks):
+        if not ada_konteks_warung:
+            return True
+
+    ada_sinyal_rekomendasi = (
+        ada_konteks_warung
+        or preferensi.mood_terdeteksi
+        or preferensi.pedas_terdeteksi
+        or preferensi.anggaran_terdeteksi
+    )
+    if ada_sinyal_rekomendasi:
+        return False
+
+    # Sapaan singkat tanpa pertanyaan aneh tetap diterima agar ramah.
+    if _mengandung_kata(teks, KATA_KUNCI_SAPAAN) and len(teks.split()) <= 5:
+        return False
+
+    return True
+
+
 def jawab_chat(
     pesan: str,
     menu_tersedia: Sequence[MenuTersedia],
@@ -213,6 +366,15 @@ def jawab_chat(
     acak_tetap: bool | None = None,
 ) -> HasilChat:
     preferensi = ekstrak_preferensi(pesan, daftar_mood=tuple(konfigurasi.kebijakan_mood.keys()))
+    if apakah_di_luar_konteks(pesan, preferensi):
+        sumber_dasar: SumberModel = "fine-tune" if model is not None else "aturan"
+        return HasilChat(
+            balasan=BALASAN_LUAR_KONTEKS,
+            sumber_model=sumber_dasar,
+            preferensi=preferensi,
+            daftar_paket=[],
+        )
+
     hasil_rekom = rekomendasikan(
         menu_tersedia=menu_tersedia,
         mood=preferensi.mood,
