@@ -39,17 +39,47 @@ Dataset sintetis v4 dibentuk dari katalog resmi 18 menu Warung Makan Bu Eni (11 
 
 Analisis keseimbangan: distribusi kelima `mood` sudah 100% seimbang (tepat 20% masing-masing di setiap split). Perbedaan proporsi `preferensi_pedas` bersifat alami karena batas `pedas_kombinasi <= 2` meloloskan jauh lebih banyak kombinasi menu dibanding batas `0` (tidak pedas). Karena target berupa regresi skor kontinu (`relevance_score`) dan variasi jumlah kandidat mencerminkan kelayakan katalog riil, resampling sintetis seperti SMOTE tidak diterapkan agar tidak mendistorsi distribusi domain; hasil evaluasi membuktikan akurasi merata di seluruh level pedas.
 
-### Perbandingan Model dan Alasan Pemilihan
+### Perbandingan dan Pemilihan Model ML
 
-Evaluasi membandingkan baseline konstan dengan dua konfigurasi penyetelan hyperparameter `RandomForestRegressor` (`n_estimators=120`, `random_state=206`) menggunakan metrik `MAE` (Mean Absolute Error) dan `NDCG@3` pada data uji yang disisihkan:
+Model ML bertugas memberi skor relevansi (0 sampai 100) pada tiap kombinasi 1 lauk + 1 sayur yang lolos filter anggaran dan pedas. Bagian ini membandingkan empat model atau konfigurasi dengan metrik yang sama, lalu menjelaskan alasan memilih `RandomForestRegressor` dengan `max_depth=None` yang dipakai di `model/model.joblib`.
 
-| Model / Konfigurasi | MAE Validation | MAE Test | NDCG@3 Test | Keterangan |
-|---|---:|---:|---:|---|
-| Baseline Konstan (rata-rata target train) | 23,97 | 25,90 | - | Acuan pembanding minimum |
-| `RandomForestRegressor` (`max_depth=6`) | 7,33 | tidak dipilih | - | Underfitting pada interaksi `mood` x atribut x `pedas` |
-| **`RandomForestRegressor` (`max_depth=None`, terpilih)** | **6,06 x 10^-15** | **1,29 x 10^-14** | **1,0000** | Meniru skor kebijakan pada kombinasi baru tanpa error bermakna |
+- **Target:** `relevance_score = 70 * skor_mood + 30 * skor_pedas`, yaitu kebijakan awal produk di `data/kebijakan_mood.csv` dan `data/settings.json`. Rumusnya memakai fungsi `hitung_skor` yang sama dengan mode `aturan`.
+- **Dataset v4 (sintetis):** dibentuk dari 18 menu resmi (11 lauk x 7 sayur = 77 kombinasi), 5 mood, 3 tingkat pedas, dan 12 anggaran (Rp6.500 sampai Rp20.000). Hanya baris yang lolos `total_harga <= anggaran` dan `pedas_kombinasi <= tingkat_pedas` yang dipakai (5.165 baris), dibagi per `combo_id` dengan `random.Random(206)` menjadi 53 train / 11 validation / 13 test.
+- **Fitur:** enam fitur yang sama untuk semua model (`mood`, `preferensi_pedas`, `pedas_kombinasi`, `sayur_berkuah`, `ada_manis`, `ada_gorengan`), dengan `mood` di-one-hot.
+- **Metrik (sama untuk semua model):**
+  - **MAE** pada validation dan test (makin kecil makin baik).
+  - **NDCG@3** pada validation dan test, dihitung per permintaan `(mood, tingkat_pedas, anggaran)` dengan kandidat diurutkan menurut skor prediksi dan `relevance_score` sebagai gain (makin dekat 1 makin baik). Skor prediksi yang sama dipecah menurut urutan baris, sehingga nilai baseline konstan hanya patokan kasar dan hasil `Regresi linear` pada skor seri dapat sedikit berbeda antar platform BLAS.
 
-**Alasan pemilihan:** melepas batas kedalaman pohon (`max_depth=None`) menurunkan MAE validasi dari `7,33` menjadi `6,06 x 10^-15` karena pohon dapat memetakan seluruh interaksi fitur diskrit (`mood`, pedas, kuah, manis, gorengan) secara tepat, serta mencapai `MAE = 1,29 x 10^-14` dan `NDCG@3 = 1,0` pada 845 baris data uji yang belum pernah dilihat saat training. Uji silang 180 skenario (`5 mood x 3 pedas x 12 anggaran`) mengonfirmasi skor tertinggi dan himpunan seri model 180/180 identik dengan `score_policy` dataset v4.
+| Model / Konfigurasi | MAE Validation | MAE Test | NDCG@3 Validation | NDCG@3 Test |
+|---|---:|---:|---:|---:|
+| Baseline konstan (rata-rata target train) | 23,97 | 25,90 | 0,8579 | 0,8546 |
+| Regresi linear | 16,42 | 17,07 | 0,9373 | 0,9062 |
+| RandomForestRegressor (`max_depth=6`) | 7,30 | 6,35 | 0,9717 | 0,9666 |
+| **RandomForestRegressor (`max_depth=None`), terpilih** | **6,06×10⁻¹⁵** | **1,29×10⁻¹⁴** | **1,0000** | **1,0000** |
+
+Semua `RandomForestRegressor` memakai 120 pohon dan `random_state=206`. Nilai persis tersimpan di `docs/hasil-evaluasi-model.csv`.
+
+**Alasan memilih `RandomForestRegressor (max_depth=None)`:**
+1. **Kriteria pemilihan ditetapkan di awal:** model dengan MAE validation terkecil. Data test tidak ikut menentukan pilihan dan hanya dipakai untuk melaporkan hasil akhir.
+2. **Terbaik di semua metrik:** MAE validation dan test paling kecil, serta NDCG@3 mencapai `1,0000` di validation dan test. Artinya skor tiga kandidat teratas menurut model sama dengan skor tiga teratas menurut kebijakan. Uji silang 180 skenario (`5 mood x 3 pedas x 12 anggaran`) mengonfirmasi skor tertinggi dan himpunan seri model 180/180 identik dengan `score_policy` dataset v4.
+3. **Regresi linear tidak cukup:** skor mood bergantung pada interaksi antara mood dan atribut menu (misalnya mood `capek` hanya menilai sayur berkuah), dan skor pedas berbentuk `1 - |selisih| / 2`. Keduanya tidak linear pada fitur one-hot, sehingga MAE tetap `16,42`.
+4. **Batas kedalaman 6 masih membatasi kapasitas:** MAE turun jauh dibanding linear, tetapi pohon yang dipangkas belum bisa memisahkan semua kombinasi nilai fitur (MAE `7,30` dan NDCG@3 test `0,9666`).
+5. **Risiko overfitting kecil untuk kasus ini:** ruang nilai fitur sangat kecil (paling banyak 5 mood x 3 x 3 x 2 x 2 x 2 = 360 kombinasi), dan target adalah fungsi deterministik dari fitur tersebut. Pohon tanpa batas kedalaman cukup untuk menirunya, dan inferensi untuk puluhan kandidat per permintaan tetap cepat.
+
+**Keterbatasan:**
+- MAE mendekati nol dan NDCG@3 = 1 menunjukkan model berhasil meniru kebijakan skor rancangan tim. Itu **bukan** bukti akurasi terhadap selera atau transaksi pembeli sungguhan, karena targetnya dibuat dari rumus dan data latihnya sintetis.
+- Fitur tidak memuat `combo_id`, sehingga kombinasi uji yang belum terlihat tetap punya nilai fitur yang sudah ada di data train. Evaluasi ini lebih mudah daripada generalisasi ke perilaku pembeli nyata.
+- Nilai `max_depth=6` pada dokumen `docs/Penjelasan-Sistem-ML-LLM-Rekomendasi.pdf` (MAE validation `7,33`) sedikit berbeda dari hasil di sini (`7,30`). Konfigurasi lengkap model lama itu tidak terdokumentasi, jadi tabel di atas memakai 120 pohon seperti model terpilih. Nilai baseline dan model terpilih sama persis dengan dokumen tersebut.
+- Rencana berikutnya: melatih ulang dari data nyata (`riwayat_rekomendasi` dan `pesanan`), lalu menjalankan skrip evaluasi yang sama untuk membandingkan ulang.
+
+**Mereproduksi hasil:**
+
+```bash
+cd AI
+python scripts/evaluasi_model.py
+```
+
+Skrip membentuk ulang dataset, melatih keempat model, mencetak tabel di atas, dan menulis `docs/hasil-evaluasi-model.csv`. Skrip juga membandingkan prediksi model hasil pelatihan ulang dengan `model/model.joblib` bawaan repo (selisih maksimum `0`). Pengujian `tests/test_evaluasi_model.py` menjaga ukuran dataset, pembagian tanpa kebocoran, urutan model, dan kesamaan dengan model bawaan.
 
 **Pengaruh tie-breaker berbobot harga:** karena atribut rasa biner menghasilkan rata-rata 8 kombinasi berskor tertinggi sama (seri), pembobotan `(total_harga / total_tertinggi_seri)^4` saat memilih paket menjaga skor ML tetap optimal, menaikkan variasi dari 44 menjadi 48 kombinasi unik pada 180 skenario, menurunkan dominasi Gorengan (`L01`) dari 54 menjadi 42 skenario, dan menjaga rata-rata paket anggaran `Rp30.000` di kisaran `Rp15.500` (minimal `Rp11.000`).
 
@@ -80,7 +110,7 @@ Endpoint `POST /chat` dilengkapi guardrail (`apakah_di_luar_konteks` di `app/cha
 | Dataset & Model | `data/atribut_menu.csv`, `data/kebijakan_mood.csv`, `data/settings.json`, `model/model.joblib` | Disalin dari dataset sintetis v4 tim AI/DS (`dataset-bu-eni-mood-pedas-v4`). Atribut rasa adalah anotasi awal tim yang belum diverifikasi ke warung, bukan fakta masakan; bobot mood bukan klaim psikologis atau kesehatan. |
 | Library Web & HTTP | `fastapi==0.168.1`, `uvicorn==0.58.0`, `httpx==0.29.0`, Pydantic v2 | PyPI (open-source), serving REST API dan klien HTTP ke Gemini. |
 | Library ML | `scikit-learn==1.9.1`, `pandas==3.0.1`, `numpy==2.3.5`, `joblib==1.6.0` | PyPI (open-source), inferensi pipeline `RandomForestRegressor`. |
-| Library Uji | `pytest==9.2.0` | PyPI (open-source), 54 kasus uji otomatis. |
+| Library Uji | `pytest==9.2.0` | PyPI (open-source), 59 kasus uji otomatis. |
 | API Generatif | Google Gemini Developer API (`gemini-3.5-flash-lite`, cadangan `gemini-3.6-flash`) | Google AI Studio (`https://generativelanguage.googleapis.com/v1beta`), Free Tier via header `x-goog-api-key`. |
 
 ## Cara Menjalankan, Dokumentasi Swagger, dan Pengujian
@@ -110,10 +140,16 @@ Dokumentasi API interaktif yang dapat dicoba langsung:
 - Swagger UI: `http://localhost:8000/docs`
 - Skema OpenAPI JSON: `http://localhost:8000/openapi.json`
 
-Menjalankan pengujian (54 kasus uji otomatis):
+Menjalankan pengujian (59 kasus uji otomatis):
 
 ```bash
 pytest
+```
+
+Menjalankan evaluasi dan perbandingan model ML:
+
+```bash
+python scripts/evaluasi_model.py
 ```
 
 ## Variabel Lingkungan
