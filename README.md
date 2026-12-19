@@ -289,6 +289,6 @@ Aplikasi di-deploy menggunakan arsitektur terpisah:
 
 | Peran | Anggota | Fokus Pekerjaan |
 |---|---|---|
-| **Full-Stack (FS)** | Dhabit Hadi Dwitama, Arya | Arsitektur web, REST API Express + PostgreSQL, katalog & checkout QR, dasbor admin, integrasi AI & deployment |
-| **Data Science (DS)** | Galih, Mohammad Thalib | Pengolahan dataset menu, analitik keuangan & pola penjualan, dukungan dasbor |
-| **AI Engineering (AE)** | Rifki, Wildan | Model Machine Learning (`RandomForestRegressor`), layanan FastAPI, integrasi Gemini LLM & chatbot Tanya Menu |
+| **Full-Stack (FS)** | Dhabit Hadi Dwitama, Arya Bagus Adipranata | Arsitektur web, REST API Express + PostgreSQL, katalog & checkout QR, dasbor admin, integrasi AI & deployment |
+| **Data Science (DS)** | Mohammad Thalib Agus Saputra *(Ketua Tim)*, Galih Rasyid Maulana | Pengolahan dataset menu, kamus data, analitik keuangan & pola penjualan, dukungan dasbor |
+| **AI Engineering (AE)** | Rifki Zakaria Yahya, Wildan Rifqi Prambudi | Model Machine Learning (`RandomForestRegressor`), layanan FastAPI, integrasi Gemini LLM & chatbot Tanya Menu |
