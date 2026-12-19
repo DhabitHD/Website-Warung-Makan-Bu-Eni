@@ -41,6 +41,12 @@ export const useCartStore = create<CartState>((set) => ({
           : state.items.map((item) => (item.itemId === itemId ? { ...item, jumlah } : item)),
     })),
 
+  /** Harga berubah di server (409 HARGA_BERUBAH) → perbarui salinan harga di keranjang. */
+  perbaruiHarga: (itemId, harga) =>
+    set((state) => ({
+      items: state.items.map((item) => (item.itemId === itemId ? { ...item, harga } : item)),
+    })),
+
   hapus: (itemId) =>
     set((state) => ({ items: state.items.filter((item) => item.itemId !== itemId) })),
 

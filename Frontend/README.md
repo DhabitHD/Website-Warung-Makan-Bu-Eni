@@ -38,6 +38,23 @@ Buka alamat yang muncul di terminal (biasanya `http://localhost:5173`).
 4. Ringkasan **Pesananmu** di samping menampilkan item dan total sementara.
 5. Klik **Lihat keranjang** → checkout → kirim pesanan → konfirmasi.
 
+QR meja untuk simulasi tersedia di [`public/qr-meja/index.html`](public/qr-meja/index.html).
+Buat ulang dengan alamat tujuan yang diinginkan:
+
+```bash
+./scripts/buat-qr-meja.sh                         # http://localhost:5173, meja A01–A10
+./scripts/buat-qr-meja.sh https://domain-demo     # setelah deploy
+```
+
+## Deployment
+
+- **Frontend produksi (tes deploy):** https://wmbe-frontend.vercel.app — menyajikan cabang `develop`; deploy resmi menyusul setelah promosi `main`.
+- **Backend produksi:** https://wmbe-backend.vercel.app/api/v1 (health: `/api/v1/health`).
+- `VITE_API_URL` diisi URL backend produksi **sebelum build** (nilai Vite di-*bake* saat build). `VITE_PEMILIK_TOKEN` dan `VITE_DEMO_*` **wajib kosong** di deployment publik.
+- `vercel.json` berisi *rewrite* SPA ke `index.html` — tanpa itu URL dalam seperti `/admin/login` menghasilkan 404.
+- Deploy bersifat **manual** (akun Vercel khusus, tanpa integrasi GitHub): `npx vercel --prod` dari folder ini.
+- Konfigurasi lengkap & masalah umum: `Dokumen/PANDUAN DEPLOYMENT.md` (lokal).
+
 ## Teknologi
 
 React · Vite · TypeScript · Tailwind CSS · shadcn/ui · React Router DOM · Zustand · TanStack Query · React Hook Form · Zod · Lucide React
@@ -64,16 +81,16 @@ src/
 | 1 | Project setup | ✅ |
 | 2 | Design system & fondasi | ✅ |
 | 3 | Fitur halaman menu | ✅ |
-| 4 | Integrasi API | ⏳ menyusul |
-| 5 | Testing & deployment | ⏳ menyusul |
+| 4 | Integrasi API | ✅ menu, pesanan, login JWT, rekomendasi (`POST /rekomendasi`; hasil nyata menunggu K9), rekap & pengeluaran |
+| 5 | Testing & deployment | ✅ 47 kasus skema + 49 API/unit lulus; **tes deploy live** di Vercel (lihat bagian Deployment) |
 
 ### Fase 2 — Admin Dashboard
 
 | Bagian | Isi | Status |
 |---|---|---|
-| Dhabit (Lead) | Login admin, layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
-| Arya | Dashboard pesanan, detail & status pesanan, riwayat, ringkasan transaksi | ⏳ (kerangka rute siap) |
+| Dhabit (Lead) | Login admin (JWT), layout & routing `/admin/*`, CRUD menu + harga + ketersediaan | ✅ |
+| Arya | Dashboard pesanan, detail & status pesanan, riwayat, ringkasan transaksi | ✅ |
 
-Buka `http://localhost:5173/admin/login` — akun demo: **admin** / **eni123**.
+Buka `http://localhost:5173/admin/login` — login memakai `POST /api/v1/auth/login` (JWT). Kredensial diatur di `Backend/.env` (`PEMILIK_USERNAME`, `PEMILIK_PASSWORD_HASH`, `JWT_RAHASIA`). Bila backend tidak berjalan dan `VITE_DEMO_USERNAME`/`VITE_DEMO_PASSWORD` diisi, login demo lokal tetap tersedia sebagai cadangan.
 
-> Data menu saat ini masih **mock** (`src/features/menu/services/menu.mock.ts`) dan akan diganti dengan respons API pada Tahap 4. Login admin juga masih mock — auth asli menyusul bersama backend.
+> **Data menu & pesanan** berasal dari API `/api/v1/` (butuh `VITE_API_URL` di `.env`; backend harus berjalan). Token admin diambil dari sesi JWT hasil login. `VITE_PEMILIK_TOKEN` hanya cadangan demo lokal dan harus dikosongkan saat deployment publik.

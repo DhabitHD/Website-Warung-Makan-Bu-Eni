@@ -21,6 +21,8 @@ export interface CartState {
   tambah: (menu: MenuItem) => void
   /** Ubah jumlah item; nilai <= 0 akan menghapus item. */
   ubahJumlah: (itemId: string, jumlah: number) => void
+  /** Perbarui harga satuan item — dipakai saat server memberi tahu harga berubah (409 HARGA_BERUBAH). */
+  perbaruiHarga: (itemId: string, harga: number) => void
   hapus: (itemId: string) => void
   kosongkan: () => void
 }

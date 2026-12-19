@@ -1,36 +1,61 @@
-import type { OrderPayload, OrderResult } from '../types'
+import { minta } from '@/services/api'
+import { orderPayloadSchema } from '../schemas/order'
+import type {
+  OrderPayload,
+  OrderResult,
+  StatusPembayaran,
+  StatusPesanan,
+} from '../types'
 
 const LAST_ORDER_KEY = 'warung.pesananTerakhir'
-const JEDA_KIRIM_MS = 900
+const STATUS_VALID: StatusPesanan[] = ['masuk', 'diproses', 'selesai', 'batal']
 
-function buatIdPesanan(): string {
-  const tanggal = new Date().toISOString().slice(0, 10).replaceAll('-', '')
-  const acak = Math.floor(1000 + Math.random() * 9000)
-  return `BE-${tanggal}-${acak}`
+/** POST /pesanan — server menghitung nama, harga, dan total dari tabel menu. */
+export async function kirimPesanan(payload: OrderPayload): Promise<OrderResult> {
+  // Validasi klien memakai aturan yang sama dengan kontrak API (umpan balik cepat).
+  orderPayloadSchema.parse(payload)
+
+  const pesanan = await minta<OrderResult>('/pesanan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+
+  // API tidak mengembalikan idPermintaan; tempelkan lagi untuk keperluan retry.
+  const hasil: OrderResult = { ...pesanan, idPermintaan: payload.idPermintaan }
+  simpanPesananTerakhir(hasil)
+  return hasil
 }
 
-/**
- * Simulasi POST /orders.
- * Ganti isi fungsi ini dengan pemanggilan API sungguhan pada Tahap 4
- * tanpa mengubah pemanggilnya (CheckoutForm).
- */
-export async function kirimPesanan(payload: OrderPayload): Promise<OrderResult> {
-  await new Promise((resolve) => setTimeout(resolve, JEDA_KIRIM_MS))
+/** GET /pesanan — daftar pesanan pemilik, terbaru dulu. */
+export function ambilDaftarPesanan(): Promise<OrderResult[]> {
+  return minta<OrderResult[]>('/pesanan')
+}
 
-  if (payload.items.length === 0) {
-    throw new Error('Keranjang masih kosong. Tambahkan menu dulu, ya.')
-  }
+/** GET /pesanan/:id — detail lengkap satu pesanan (pemilik). */
+export function ambilPesanan(id: string): Promise<OrderResult> {
+  return minta<OrderResult>(`/pesanan/${encodeURIComponent(id)}`)
+}
 
-  const pesanan: OrderResult = {
-    ...payload,
-    items: payload.items.map((item) => ({ ...item })),
-    id: buatIdPesanan(),
-    dibuatPada: new Date().toISOString(),
-    status: 'diterima',
-  }
+/** PATCH /pesanan/:id/status — transisi divalidasi server (409 KONFLIK). */
+export function ubahStatusPesanan(
+  id: string,
+  status: StatusPesanan,
+): Promise<OrderResult> {
+  return minta<OrderResult>(`/pesanan/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
+}
 
-  simpanPesananTerakhir(pesanan)
-  return pesanan
+/** PATCH /pesanan/:id/pembayaran — `dibayarPada` diisi/dikosongkan server. */
+export function ubahPembayaranPesanan(
+  id: string,
+  pembayaran: StatusPembayaran,
+): Promise<OrderResult> {
+  return minta<OrderResult>(`/pesanan/${encodeURIComponent(id)}/pembayaran`, {
+    method: 'PATCH',
+    body: JSON.stringify({ pembayaran }),
+  })
 }
 
 /** Simpan pesanan terakhir agar halaman konfirmasi tetap terbaca setelah refresh. */
@@ -45,7 +70,16 @@ export function simpanPesananTerakhir(pesanan: OrderResult): void {
 export function bacaPesananTerakhir(): OrderResult | null {
   try {
     const mentah = sessionStorage.getItem(LAST_ORDER_KEY)
-    return mentah ? (JSON.parse(mentah) as OrderResult) : null
+    if (!mentah) return null
+
+    const data = JSON.parse(mentah) as Partial<OrderResult> | null
+    if (!data || typeof data.id !== 'string' || !Array.isArray(data.items)) return null
+
+    const statusValid = STATUS_VALID.includes(data.status as StatusPesanan)
+    const pembayaranValid = data.pembayaran === 'belum' || data.pembayaran === 'dibayar'
+    if (!statusValid || !pembayaranValid) return null
+
+    return data as OrderResult
   } catch {
     return null
   }

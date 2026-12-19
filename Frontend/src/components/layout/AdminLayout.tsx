@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { History, LayoutDashboard, LogOut, Menu as MenuIcon, Receipt, UtensilsCrossed, X } from 'lucide-react'
+import { History, LayoutDashboard, LogOut, Menu as MenuIcon, Receipt, UtensilsCrossed, Wallet, X } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store/auth-store'
 import { cn } from '@/lib/utils'
 
@@ -16,6 +16,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/admin', label: 'Dashboard', ikon: LayoutDashboard, end: true },
   { to: '/admin/menu', label: 'Kelola Menu', ikon: UtensilsCrossed },
   { to: '/admin/pesanan', label: 'Pesanan', ikon: Receipt },
+  { to: '/admin/keuangan', label: 'Keuangan', ikon: Wallet },
   { to: '/admin/riwayat', label: 'Riwayat', ikon: History },
 ]
 
@@ -185,7 +186,7 @@ export function AdminLayout() {
         </main>
         <footer className="border-t border-border/70 py-5">
           <p className="text-center text-xs text-muted-foreground">
-            Dashboard Admin · Warung Makan Bu Eni — data masih contoh (mock) sampai Tahap 4
+            Dashboard Admin · Warung Makan Bu Eni — menu &amp; pesanan tersimpan di API
           </p>
         </footer>
       </div>

@@ -1,0 +1,19 @@
+﻿menu_id,nama_menu,kategori,harga_rp,sumber
+L01,Gorengan,lauk,1500,daftar_menu_dan_harga_dari_pengguna
+L02,Tempe Garit,lauk,2000,daftar_menu_dan_harga_dari_pengguna
+L03,Tahu Bacem,lauk,2500,daftar_menu_dan_harga_dari_pengguna
+L04,Tempe Bacem,lauk,2500,daftar_menu_dan_harga_dari_pengguna
+L05,Ayam Goreng,lauk,9500,daftar_menu_dan_harga_dari_pengguna
+L06,Ayam Bacem,lauk,12000,daftar_menu_dan_harga_dari_pengguna
+L07,Telur Balado,lauk,5000,daftar_menu_dan_harga_dari_pengguna
+L08,Semur Telur,lauk,6000,daftar_menu_dan_harga_dari_pengguna
+L09,Rempelo Ati,lauk,6000,daftar_menu_dan_harga_dari_pengguna
+L10,Bandeng Goreng,lauk,7500,daftar_menu_dan_harga_dari_pengguna
+L11,Pindang Balado,lauk,8000,daftar_menu_dan_harga_dari_pengguna
+S01,Oseng Tahu Toge,sayur,5000,daftar_menu_dan_harga_dari_pengguna
+S02,Oseng Terong,sayur,5000,daftar_menu_dan_harga_dari_pengguna
+S03,Oseng Kulit Mlinjo,sayur,6000,daftar_menu_dan_harga_dari_pengguna
+S04,Oseng Mie,sayur,5000,daftar_menu_dan_harga_dari_pengguna
+S05,Kuah Lombok Ijo,sayur,7000,daftar_menu_dan_harga_dari_pengguna
+S06,Kuah Bobor,sayur,5000,daftar_menu_dan_harga_dari_pengguna
+S07,Sop Bening,sayur,5000,daftar_menu_dan_harga_dari_pengguna

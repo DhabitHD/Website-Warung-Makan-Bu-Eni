@@ -15,8 +15,10 @@ export interface MenuItem {
   kategori: KategoriMenu
   /** Nama file foto, contoh: "tempegarit.jpg". */
   foto: string
-  /** Deskripsi singkat (opsional). */
-  deskripsi?: string
+  /** Keterangan rasa (kontrak v3, K8). Diisi setelah data UMKM tersedia. */
+  keteranganRasa?: string
+  /** Porsi (kontrak v3, K7), contoh: "1 potong". Menunggu data UMKM. */
+  porsi?: string
   /**
    * Ketersediaan menu (Fase 2 — admin). Opsional agar kontrak lama tetap sah:
    * `undefined` atau `true` berarti tersedia, `false` berarti habis.
@@ -25,5 +27,5 @@ export interface MenuItem {
   tersedia?: boolean
 }
 
-/** Daftar kategori untuk filter, 'semua' berarti tanpa filter. */
-export type FilterKategori = KategoriMenu | 'semua'
+/** Daftar kategori untuk filter, 'semua' berarti seluruh menu, 'rekomendasi' tab saran AI. */
+export type FilterKategori = KategoriMenu | 'semua' | 'rekomendasi'
