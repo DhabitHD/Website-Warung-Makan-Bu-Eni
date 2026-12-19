@@ -13,9 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from app.chat import ekstrak_preferensi
+from app.chat import BALASAN_LUAR_KONTEKS, ekstrak_preferensi
 from app.data import DIREKTORI_DATA, muat_data
-from app.llm import buat_balasan_chat_gemini
+from app.llm import bangun_prompt_chat, buat_balasan_chat_gemini
 from app.main import app, buat_aplikasi
 from app.mesin import rekomendasikan
 from app.model_ml import JALUR_MODEL, muat_model
@@ -170,3 +170,51 @@ def test_buat_balasan_chat_gemini_mock(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert teks is not None
     assert "sedih" in teks.lower()
+
+    # Pastikan prompt chat memuat contoh few-shot terstruktur.
+    prompt = bangun_prompt_chat(
+        "saya lagi sedih dan ingin tidak pedas",
+        kandidat,
+        preferensi,
+        konfigurasi.kebijakan_mood[preferensi.mood],
+    )
+    assert "few-shot" in prompt.lower()
+    assert "Asisten:" in prompt
+
+
+@pytest.mark.parametrize(
+    "pertanyaan_off_topic",
+    [
+        "Siapa presiden Indonesia saat ini?",
+        "Tolong buatkan kode Python untuk sorting angka",
+        "Berapa hasil dari 25 dikali 48 ditambah 100?",
+        "Apa ibu kota negara Jepang?",
+        "Bagaimana ramalan cuaca Jakarta besok?",
+        "Berapa harga Bitcoin hari ini?",
+        "Siapa pemenang Piala Dunia terakhir?",
+        "Tolong buatkan puisi tentang senja di pantai",
+        "Terjemahkan kalimat ini ke bahasa Inggris: saya pergi ke sekolah",
+        "Obat apa yang ampuh untuk menyembuhkan demam tinggi?",
+        "Jelaskan hukum Newton kedua dalam fisika",
+        "Rekomendasi film horor terbaru yang seru dong",
+    ],
+)
+def test_chat_menolak_pertanyaan_di_luar_konteks(
+    monkeypatch: pytest.MonkeyPatch,
+    pertanyaan_off_topic: str,
+) -> None:
+    monkeypatch.delenv("AI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    klien = TestClient(app)
+
+    respons = klien.post(
+        "/chat",
+        json={
+            "pesan": pertanyaan_off_topic,
+            "menu_tersedia": muat_payload_menu(),
+        },
+    )
+    assert respons.status_code == 200
+    isi = respons.json()
+    assert isi["rekomendasi"] == []
+    assert isi["balasan"] == BALASAN_LUAR_KONTEKS
